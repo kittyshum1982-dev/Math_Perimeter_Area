@@ -1,0 +1,2526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PokéMath: Perimeter & Area Adventure</title>
+    <!-- Tailwind CSS for responsive layout and utility styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Tone.js for cheerful synthesized game sound effects (no external audio URLs needed) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- Kid-friendly rounded Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+
+    <style>
+        /* =========================================
+           CUSTOM THEME & GAME ANIMATIONS
+           ========================================= */
+        :root {
+            --poke-red: #EF4444;
+            --poke-dark-red: #B91C1C;
+            --poke-yellow: #FACC15;
+            --poke-blue: #3B82F6;
+            --poke-green: #22C55E;
+            --poke-purple: #8B5CF6;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: linear-gradient(135deg, #E0F2FE 0%, #FEF9C3 50%, #DCFCE7 100%);
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        h1, h2, h3, .font-display {
+            font-family: 'Fredoka', sans-serif;
+        }
+
+        /* Subtle Pokéball background pattern */
+        .bg-pokepattern {
+            background-image: radial-gradient(rgba(59, 130, 246, 0.08) 2px, transparent 2px),
+                              radial-gradient(rgba(239, 68, 68, 0.06) 2px, transparent 2px);
+            background-size: 36px 36px;
+            background-position: 0 0, 18px 18px;
+        }
+
+        /* Tactile 3D Game Buttons */
+        .btn-game {
+            transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.12s ease, filter 0.15s ease;
+            box-shadow: 0 5px 0 rgba(0, 0, 0, 0.22), 0 8px 15px rgba(0, 0, 0, 0.12);
+        }
+        .btn-game:hover:not(:disabled) {
+            transform: translateY(-2px);
+            filter: brightness(1.04);
+        }
+        .btn-game:active:not(:disabled) {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 rgba(0, 0, 0, 0.22), 0 3px 6px rgba(0, 0, 0, 0.1);
+        }
+        .btn-game:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Level Card Hover Lift */
+        .level-card {
+            transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.22s ease;
+        }
+        .level-card:hover {
+            transform: translateY(-6px) scale(1.015);
+            box-shadow: 0 18px 30px -10px rgba(0, 0, 0, 0.18);
+        }
+
+        /* Pokémon Idle Float Animation */
+        @keyframes pokeFloat {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-8px) rotate(1.5deg); }
+        }
+        .animate-poke-float {
+            animation: pokeFloat 2.6s ease-in-out infinite;
+        }
+
+        /* Pokémon Jump on Happy / Appear */
+        @keyframes pokeBounceIn {
+            0% { transform: scale(0.3) translateY(30px); opacity: 0; }
+            65% { transform: scale(1.1) translateY(-8px); opacity: 1; }
+            100% { transform: scale(1) translateY(0); opacity: 1; }
+        }
+        .animate-poke-appear {
+            animation: pokeBounceIn 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+        }
+
+        /* Pokémon Dodge / Shake on Wrong Answer */
+        @keyframes pokeDodge {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-14px) rotate(-6deg); }
+            45% { transform: translateX(14px) rotate(6deg); }
+            70% { transform: translateX(-8px) rotate(-3deg); }
+        }
+        .animate-poke-dodge {
+            animation: pokeDodge 0.45s ease-in-out;
+        }
+
+        /* Pokéball Catch Wobble */
+        @keyframes ballWobble {
+            0%, 100% { transform: rotate(0deg) scale(1); }
+            20% { transform: rotate(-22deg) scale(1.08); }
+            40% { transform: rotate(22deg) scale(1.08); }
+            60% { transform: rotate(-16deg) scale(1.04); }
+            80% { transform: rotate(12deg) scale(1.02); }
+        }
+        .animate-ball-wobble {
+            animation: ballWobble 0.85s ease-in-out 2;
+        }
+
+        /* Pokéball Shrink Pokémon Into Ball */
+        @keyframes shrinkIntoBall {
+            0% { transform: scale(1); opacity: 1; filter: brightness(1); }
+            50% { transform: scale(0.6); opacity: 0.9; filter: brightness(2.5) saturate(0.2); }
+            100% { transform: scale(0.05); opacity: 0; filter: brightness(3); }
+        }
+        .animate-capture-shrink {
+            animation: shrinkIntoBall 0.45s ease-in forwards;
+        }
+
+        /* Glowing Perimeter Fence Dash Animation */
+        @keyframes dashFlow {
+            to { stroke-dashoffset: -28; }
+        }
+        .perimeter-dash {
+            stroke-dasharray: 9 5;
+            animation: dashFlow 1.2s linear infinite;
+        }
+
+        /* Confetti Sparkles */
+        @keyframes sparklePop {
+            0% { transform: translate(0, 0) scale(0); opacity: 1; }
+            70% { opacity: 1; }
+            100% { transform: translate(var(--tx), var(--ty)) scale(1.2) rotate(180deg); opacity: 0; }
+        }
+        .sparkle-particle {
+            position: absolute;
+            pointer-events: none;
+            animation: sparklePop 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Input Shake */
+        @keyframes inputShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            50% { transform: translateX(8px); }
+            75% { transform: translateX(-5px); }
+        }
+        .animate-shake {
+            animation: inputShake 0.35s ease-in-out;
+        }
+
+        /* Silhouette effect for uncaught Pokédex entries */
+        .pokedex-silhouette svg {
+            filter: brightness(0) opacity(0.22);
+        }
+
+        /* Hide number input arrows for cleaner kid UX */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        input[type=number] {
+            -moz-appearance: textfield;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.4);
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(59, 130, 246, 0.35);
+            border-radius: 9999px;
+        }
+    </style>
+</head>
+<body class="bg-pokepattern text-slate-800 antialiased">
+
+    <!-- =========================================
+         TOP NAVIGATION BAR
+         ========================================= -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b-4 border-red-500 shadow-md">
+        <div class="max-w-5xl mx-auto px-3 sm:px-6 py-2.5 flex items-center justify-between gap-2">
+            <!-- Brand / Home Button -->
+            <button id="btn-home-logo" onclick="goHome()" class="flex items-center gap-2.5 group text-left focus:outline-none">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-gradient-to-b from-red-500 via-red-500 to-white border-4 border-slate-800 relative flex items-center justify-center shadow-md group-hover:rotate-12 transition-transform">
+                    <div class="w-full h-1.5 bg-slate-800 absolute"></div>
+                    <div class="w-3.5 h-3.5 rounded-full bg-white border-2 border-slate-800 z-10"></div>
+                </div>
+                <div>
+                    <h1 class="font-display text-lg sm:text-2xl font-bold leading-tight bg-gradient-to-r from-red-600 via-amber-500 to-blue-600 bg-clip-text text-transparent">
+                        PokéMath
+                    </h1>
+                    <p class="text-[11px] sm:text-xs font-extrabold text-slate-500 -mt-0.5 tracking-wide">
+                        PERIMETER &amp; AREA
+                    </p>
+                </div>
+            </button>
+
+            <!-- Action Controls: Guide, Pokédex, Sound -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5">
+                <!-- Professor Oak's Formula Guide -->
+                <button onclick="openModal('guide-modal')" class="btn-game bg-amber-400 hover:bg-amber-300 text-slate-900 font-display font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-2 rounded-2xl border-2 border-amber-600 flex items-center gap-1.5" title="Learn Perimeter vs Area">
+                    <span class="text-base sm:text-lg">📖</span>
+                    <span class="hidden sm:inline">Field Guide</span>
+                </button>
+
+                <!-- Pokédex Collection -->
+                <button onclick="openPokedex()" class="btn-game bg-red-500 hover:bg-red-400 text-white font-display font-bold text-xs sm:text-sm px-2.5 sm:px-3.5 py-2 rounded-2xl border-2 border-red-700 flex items-center gap-1.5" title="View Caught Pokémon">
+                    <span class="text-base sm:text-lg">🎒</span>
+                    <span>Pokédex</span>
+                    <span id="nav-caught-count" class="bg-white text-red-600 text-xs font-black px-1.5 py-0.5 rounded-full">0/24</span>
+                </button>
+
+                <!-- Sound Toggle -->
+                <button id="btn-sound" onclick="toggleSound()" class="btn-game bg-sky-100 hover:bg-sky-200 text-sky-800 font-bold text-base sm:text-lg w-10 h-10 rounded-2xl border-2 border-sky-300 flex items-center justify-center" title="Toggle Sound Effects">
+                    🔊
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- =========================================
+         MAIN APP CONTAINER
+         ========================================= -->
+    <main class="max-w-5xl mx-auto px-3 sm:px-6 py-5 sm:py-7 pb-14">
+
+        <!-- =========================================
+             VIEW 1: HOME / LEVEL SELECTION MAP
+             ========================================= -->
+        <section id="view-home" class="space-y-6">
+            <!-- Hero Welcome Banner -->
+            <div class="relative overflow-hidden bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-3xl p-5 sm:p-7 text-white shadow-xl border-4 border-white">
+                <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-5">
+                    <div class="text-center md:text-left space-y-2 max-w-xl">
+                        <div class="inline-flex items-center gap-2 bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full text-xs sm:text-sm font-extrabold tracking-wide">
+                            <span>⚡</span> TRAINER MATH ADVENTURE
+                        </div>
+                        <h2 class="font-display text-2xl sm:text-4xl font-bold drop-shadow-sm">
+                            Catch Pokémon with Math Power!
+                        </h2>
+                        <p class="text-blue-100 text-sm sm:text-base font-semibold">
+                            Master <span class="text-yellow-300 font-extrabold underline decoration-wavy">Perimeter</span> (the fence around) and
+                            <span class="text-emerald-300 font-extrabold underline decoration-wavy">Area</span> (the space inside) of squares &amp; rectangles to collect all 24 Pokémon and earn 4 Gym Badges!
+                        </p>
+                        <!-- Trainer Quick Stats -->
+                        <div class="flex flex-wrap justify-center md:justify-start gap-2.5 pt-2">
+                            <div class="bg-slate-900/35 px-3.5 py-1.5 rounded-2xl border border-white/20 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                                <span>🏆</span> Badges: <span id="home-badges-count" class="text-yellow-300">0 / 4</span>
+                            </div>
+                            <div class="bg-slate-900/35 px-3.5 py-1.5 rounded-2xl border border-white/20 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                                <span>⭐</span> Stars: <span id="home-stars-count" class="text-yellow-300">0 / 12</span>
+                            </div>
+                            <div class="bg-slate-900/35 px-3.5 py-1.5 rounded-2xl border border-white/20 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold">
+                                <span>🔥</span> Best Streak: <span id="home-best-streak" class="text-orange-300">0</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Cute Welcome Mascot (Pikachu SVG injected by JS) -->
+                    <div class="flex-shrink-0 flex flex-col items-center">
+                        <div id="home-mascot" class="w-28 h-28 sm:w-36 sm:h-36 bg-white/15 rounded-full p-2 border-4 border-yellow-300/70 shadow-inner animate-poke-float flex items-center justify-center">
+                        </div>
+                        <button onclick="openModal('guide-modal')" class="mt-2 text-xs font-extrabold bg-yellow-400 text-slate-900 px-3 py-1 rounded-full shadow hover:bg-yellow-300 transition">
+                            💡 Quick Rules Cheat Sheet
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 4 Level Zone Cards Grid -->
+            <div>
+                <div class="flex items-center justify-between mb-3.5 px-1">
+                    <h3 class="font-display text-xl sm:text-2xl font-bold text-slate-800 flex items-center gap-2">
+                        <span>🗺️</span> Choose Your Training Zone
+                    </h3>
+                    <span class="text-xs sm:text-sm font-bold text-slate-500">6 Pokémon per round!</span>
+                </div>
+
+                <div id="level-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+                    <!-- Dynamically populated by renderHome() -->
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             VIEW 2: GAMEPLAY / POKÉMON BATTLE ARENA
+             ========================================= -->
+        <section id="view-game" class="hidden space-y-4">
+            <!-- Game Top HUD Bar -->
+            <div class="bg-white/95 rounded-3xl p-3 sm:p-4 shadow-md border-2 border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                    <button onclick="goHome()" class="btn-game bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs sm:text-sm px-3 py-2 rounded-2xl border-2 border-slate-300">
+                        ← Map
+                    </button>
+                    <div>
+                        <span id="hud-level-badge" class="text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-700">
+                            Level 1
+                        </span>
+                        <h2 id="hud-level-title" class="font-display text-base sm:text-lg font-bold text-slate-800 leading-tight">
+                            Perimeter Plains
+                        </h2>
+                    </div>
+                </div>
+
+                <!-- Round Progress Pokéballs (6 slots) -->
+                <div id="hud-progress-balls" class="flex items-center gap-1.5 sm:gap-2">
+                    <!-- 6 mini pokeballs rendered by JS -->
+                </div>
+
+                <!-- Streak & Score -->
+                <div class="flex items-center gap-2">
+                    <div class="bg-orange-100 border-2 border-orange-300 text-orange-700 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-2xl flex items-center gap-1">
+                        <span>🔥</span> <span id="hud-streak">0</span>
+                    </div>
+                    <div class="bg-yellow-100 border-2 border-yellow-300 text-amber-800 font-extrabold text-xs sm:text-sm px-3 py-1.5 rounded-2xl flex items-center gap-1">
+                        <span>⭐</span> <span id="hud-score">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Main Two-Column Arena (Stacks cleanly on Mobile) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+
+                <!-- LEFT / TOP PANEL: WILD POKÉMON ENCOUNTER STAGE -->
+                <div class="lg:col-span-5 flex flex-col">
+                    <div id="battle-stage" class="relative flex-1 rounded-3xl p-4 sm:p-5 border-4 border-white shadow-xl overflow-hidden flex flex-col justify-between min-h-[260px] sm:min-h-[310px] bg-gradient-to-b from-sky-300 via-emerald-200 to-emerald-400">
+                        <!-- Wild Pokémon Header Bar -->
+                        <div class="bg-white/90 backdrop-blur-sm rounded-2xl px-3.5 py-2 border-2 border-slate-700 shadow-sm flex items-center justify-between z-10">
+                            <div>
+                                <div class="flex items-center gap-1.5">
+                                    <span id="poke-name" class="font-display font-bold text-slate-900 text-base sm:text-lg">Pikachu</span>
+                                    <span id="poke-tag" class="text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-yellow-200 text-amber-900">Wild</span>
+                                </div>
+                                <div class="flex items-center gap-1.5 mt-0.5">
+                                    <span class="text-[10px] font-black text-slate-500">CATCH POWER</span>
+                                    <div class="w-24 h-2.5 bg-slate-200 rounded-full overflow-hidden border border-slate-400">
+                                        <div id="poke-hp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-green-500 transition-all duration-500" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="text-right">
+                                <span id="poke-q-num" class="font-display font-bold text-xs sm:text-sm text-slate-600">Battle 1 / 6</span>
+                            </div>
+                        </div>
+
+                        <!-- Center Stage: Pokémon Sprite + Catch Pokéball Overlay -->
+                        <div class="relative flex-1 flex items-center justify-center my-2">
+                            <!-- Ground Grass Shadow Platform -->
+                            <div class="absolute bottom-2 w-44 h-10 bg-black/15 rounded-[100%] blur-[2px]"></div>
+
+                            <!-- Sparkle Explosion Container -->
+                            <div id="sparkle-container" class="absolute inset-0 pointer-events-none flex items-center justify-center z-30"></div>
+
+                            <!-- Wild Pokémon SVG Container -->
+                            <div id="pokemon-sprite-wrap" class="relative z-10 w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center animate-poke-float">
+                                <!-- SVG injected here -->
+                            </div>
+
+                            <!-- Animated Catch Pokéball (hidden until correct answer) -->
+                            <div id="catch-pokeball" class="hidden absolute z-20 w-20 h-20 sm:w-24 sm:h-24 items-center justify-center">
+                                <svg viewBox="0 0 100 100" class="w-full h-full drop-shadow-xl">
+                                    <circle cx="50" cy="50" r="45" fill="#FFFFFF" stroke="#1E293B" stroke-width="6"/>
+                                    <path d="M 5 50 A 45 45 0 0 1 95 50 Z" fill="#EF4444" stroke="#1E293B" stroke-width="6"/>
+                                    <line x1="5" y1="50" x2="95" y2="50" stroke="#1E293B" stroke-width="7"/>
+                                    <circle cx="50" cy="50" r="14" fill="#FFFFFF" stroke="#1E293B" stroke-width="6"/>
+                                    <circle cx="50" cy="50" r="6" fill="#E2E8F0"/>
+                                    <ellipse cx="32" cy="27" rx="10" ry="6" transform="rotate(-25 32 27)" fill="rgba(255,255,255,0.45)"/>
+                                </svg>
+                            </div>
+                        </div>
+
+                        <!-- Bottom Trainer Dialogue Box -->
+                        <div id="trainer-dialogue" class="z-10 bg-white/95 rounded-2xl px-3.5 py-2.5 border-2 border-slate-700 shadow-sm text-xs sm:text-sm font-bold text-slate-700 text-center">
+                            Solve the math puzzle to throw a Pokéball!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT / BOTTOM PANEL: GEOMETRY PUZZLE & ANSWER CONTROLS -->
+                <div class="lg:col-span-7 flex flex-col gap-3.5">
+                    <div class="bg-white rounded-3xl p-4 sm:p-5 shadow-xl border-4 border-white ring-2 ring-slate-200 flex-1 flex flex-col justify-between gap-4">
+                        <!-- Concept Pill + Question Text -->
+                        <div class="space-y-2">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <span id="q-type-pill" class="inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wide px-3 py-1 rounded-full bg-orange-100 text-orange-700 border border-orange-300">
+                                    🚧 Perimeter Challenge
+                                </span>
+                                <span id="q-shape-pill" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600">
+                                    Square
+                                </span>
+                            </div>
+                            <p id="q-prompt" class="text-base sm:text-lg font-extrabold text-slate-800 leading-snug">
+                                Loading math challenge...
+                            </p>
+                        </div>
+
+                        <!-- Interactive SVG Geometry Blueprint -->
+                        <div class="bg-slate-50 rounded-2xl border-2 border-dashed border-slate-300 p-2 sm:p-3 flex items-center justify-center relative">
+                            <svg id="shape-svg" viewBox="0 0 380 215" class="w-full max-w-[380px] h-auto select-none">
+                                <!-- Dynamic Square / Rectangle diagram injected by JS -->
+                            </svg>
+                        </div>
+
+                        <!-- Professor Oak's Hint Box (Initially hidden) -->
+                        <div id="hint-box" class="hidden bg-amber-50 border-2 border-amber-300 rounded-2xl p-3 text-xs sm:text-sm text-amber-950 space-y-1">
+                            <div class="font-display font-bold text-amber-700 flex items-center gap-1.5">
+                                <span>💡</span> Professor Oak's Tip:
+                            </div>
+                            <div id="hint-text" class="font-bold leading-relaxed"></div>
+                        </div>
+
+                        <!-- Feedback Banner (Correct / Try Again / Worked Solution) -->
+                        <div id="feedback-box" class="hidden rounded-2xl p-3.5 border-2 text-sm font-bold space-y-1.5">
+                            <div id="feedback-title" class="font-display text-base sm:text-lg font-bold flex items-center gap-2"></div>
+                            <div id="feedback-detail" class="text-xs sm:text-sm leading-relaxed"></div>
+                        </div>
+
+                        <!-- Answer Input Row -->
+                        <div id="answer-controls" class="space-y-3">
+                            <div class="flex flex-wrap sm:flex-nowrap items-stretch gap-2.5">
+                                <div id="input-wrapper" class="flex-1 flex items-center bg-slate-100 rounded-2xl border-3 border-slate-300 focus-within:border-blue-500 focus-within:bg-white focus-within:ring-4 focus-within:ring-blue-100 px-3.5 py-2 transition-all">
+                                    <label for="answer-input" class="sr-only">Your Answer</label>
+                                    <input
+                                        id="answer-input"
+                                        type="number"
+                                        inputmode="numeric"
+                                        autocomplete="off"
+                                        placeholder="Type answer..."
+                                        class="w-full bg-transparent text-xl sm:text-2xl font-display font-bold text-slate-900 focus:outline-none"
+                                    />
+                                    <span id="answer-unit" class="ml-2 px-2.5 py-1 rounded-xl bg-blue-100 text-blue-800 font-display font-bold text-sm sm:text-base whitespace-nowrap">
+                                        cm
+                                    </span>
+                                </div>
+
+                                <button id="btn-submit" onclick="submitAnswer()" class="btn-game flex-1 sm:flex-none bg-gradient-to-b from-red-500 to-red-600 text-white font-display font-bold text-base sm:text-lg px-5 py-3 rounded-2xl border-2 border-red-800 flex items-center justify-center gap-2 whitespace-nowrap">
+                                    <span>🔴</span> Throw Pokéball!
+                                </button>
+                            </div>
+
+                            <!-- Secondary Controls: Hint + Toggle On-Screen Keypad -->
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <button id="btn-hint" onclick="showHint()" class="btn-game bg-amber-100 hover:bg-amber-200 text-amber-900 font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl border-2 border-amber-300 flex items-center gap-1.5">
+                                    <span>💡</span> Need a Hint?
+                                </button>
+                                <button id="btn-toggle-keypad" onclick="toggleKeypad()" class="text-xs sm:text-sm font-extrabold text-blue-600 hover:text-blue-800 px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 transition">
+                                    🔢 Show Number Pad
+                                </button>
+                            </div>
+
+                            <!-- Kid-Friendly On-Screen Number Pad (Great for iPad / Tablets) -->
+                            <div id="num-keypad" class="hidden grid grid-cols-6 gap-1.5 pt-1">
+                                <button type="button" onclick="keypadPress('1')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">1</button>
+                                <button type="button" onclick="keypadPress('2')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">2</button>
+                                <button type="button" onclick="keypadPress('3')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">3</button>
+                                <button type="button" onclick="keypadPress('4')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">4</button>
+                                <button type="button" onclick="keypadPress('5')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">5</button>
+                                <button type="button" onclick="keypadPress('back')" class="btn-game bg-rose-100 hover:bg-rose-200 border-2 border-rose-300 rounded-xl py-2.5 font-display font-bold text-base text-rose-700">⌫</button>
+                                <button type="button" onclick="keypadPress('6')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">6</button>
+                                <button type="button" onclick="keypadPress('7')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">7</button>
+                                <button type="button" onclick="keypadPress('8')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">8</button>
+                                <button type="button" onclick="keypadPress('9')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">9</button>
+                                <button type="button" onclick="keypadPress('0')" class="btn-game bg-white hover:bg-slate-50 border-2 border-slate-300 rounded-xl py-2.5 font-display font-bold text-lg text-slate-800">0</button>
+                                <button type="button" onclick="keypadPress('clear')" class="btn-game bg-slate-200 hover:bg-slate-300 border-2 border-slate-400 rounded-xl py-2.5 font-display font-bold text-xs text-slate-700">CLR</button>
+                            </div>
+                        </div>
+
+                        <!-- Next Question Button (Shown after catching or revealing solution) -->
+                        <div id="next-controls" class="hidden pt-1">
+                            <button id="btn-next-q" onclick="nextQuestion()" class="btn-game w-full bg-gradient-to-r from-emerald-500 to-green-600 text-white font-display font-bold text-lg py-3.5 rounded-2xl border-2 border-green-800 flex items-center justify-center gap-2">
+                                <span>Next Wild Pokémon</span> <span>→</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =========================================
+             VIEW 3: LEVEL COMPLETE / CELEBRATION SCREEN
+             ========================================= -->
+        <section id="view-summary" class="hidden">
+            <div class="max-w-2xl mx-auto bg-white rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-yellow-400 text-center space-y-6">
+                <div class="space-y-2">
+                    <div id="summary-badge-icon" class="text-6xl animate-bounce">🏆</div>
+                    <h2 id="summary-title" class="font-display text-3xl sm:text-4xl font-bold text-slate-800">
+                        Zone Cleared!
+                    </h2>
+                    <p id="summary-subtitle" class="text-slate-600 font-bold text-sm sm:text-base">
+                        Awesome job, Math Trainer!
+                    </p>
+                </div>
+
+                <!-- Stars Display -->
+                <div id="summary-stars" class="flex justify-center gap-3 text-5xl">
+                    <span>⭐</span><span>⭐</span><span>⭐</span>
+                </div>
+
+                <!-- Stats Strip -->
+                <div class="grid grid-cols-3 gap-3 bg-slate-50 p-4 rounded-2xl border-2 border-slate-200">
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-500 uppercase">Caught</div>
+                        <div id="summary-caught" class="font-display text-2xl font-bold text-emerald-600">6 / 6</div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-500 uppercase">Score</div>
+                        <div id="summary-score" class="font-display text-2xl font-bold text-amber-500">600</div>
+                    </div>
+                    <div>
+                        <div class="text-xs font-extrabold text-slate-500 uppercase">Best Streak</div>
+                        <div id="summary-streak" class="font-display text-2xl font-bold text-orange-500">6</div>
+                    </div>
+                </div>
+
+                <!-- Pokémon Caught This Round -->
+                <div class="space-y-2">
+                    <h3 class="font-display text-sm font-bold uppercase tracking-wider text-slate-500">
+                        Pokémon Caught This Round
+                    </h3>
+                    <div id="summary-pokemon-list" class="flex flex-wrap justify-center gap-3">
+                        <!-- Mini cards injected by JS -->
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+                    <button onclick="replayCurrentLevel()" class="btn-game bg-blue-500 hover:bg-blue-400 text-white font-display font-bold text-base px-6 py-3 rounded-2xl border-2 border-blue-700">
+                        🔄 Play New Questions
+                    </button>
+                    <button id="btn-summary-next" onclick="playNextLevel()" class="btn-game bg-emerald-500 hover:bg-emerald-400 text-white font-display font-bold text-base px-6 py-3 rounded-2xl border-2 border-emerald-700">
+                        🚀 Next Level →
+                    </button>
+                    <button onclick="goHome()" class="btn-game bg-slate-200 hover:bg-slate-300 text-slate-800 font-display font-bold text-base px-6 py-3 rounded-2xl border-2 border-slate-400">
+                        🗺️ Map
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- =========================================
+         MODAL 1: PROFESSOR OAK'S FIELD GUIDE
+         (Visual Perimeter vs Area Cheat Sheet)
+         ========================================= -->
+    <div id="guide-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border-4 border-amber-400 p-5 sm:p-6 space-y-5 relative">
+            <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+                <h2 class="font-display text-2xl font-bold text-slate-800 flex items-center gap-2">
+                    <span>📖</span> Perimeter vs. Area Guide
+                </h2>
+                <button onclick="closeModal('guide-modal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 text-lg flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Two Side-by-Side Concept Cards -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- PERIMETER CARD -->
+                <div class="bg-orange-50 border-3 border-orange-300 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display text-xl font-bold text-orange-700">🚧 PERIMETER</h3>
+                        <span class="text-xs font-black bg-orange-200 text-orange-900 px-2.5 py-0.5 rounded-full">cm or m</span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-700">
+                        The total distance <span class="text-orange-600 underline">AROUND the outside</span> (like building a fence around a Pokémon park!).
+                    </p>
+                    <!-- Mini Illustration -->
+                    <div class="bg-white rounded-xl p-2 border border-orange-200 flex justify-center">
+                        <svg viewBox="0 0 180 95" class="w-44 h-auto">
+                            <rect x="35" y="20" width="110" height="55" fill="#FFF7ED" stroke="#EA580C" stroke-width="5" stroke-dasharray="8 4" rx="4"/>
+                            <text x="90" y="14" text-anchor="middle" font-size="12" font-weight="800" fill="#C2410C">Length (L)</text>
+                            <text x="163" y="51" text-anchor="middle" font-size="12" font-weight="800" fill="#C2410C">W</text>
+                            <text x="90" y="52" text-anchor="middle" font-size="11" font-weight="800" fill="#EA580C">Walk the Border!</text>
+                        </svg>
+                    </div>
+                    <div class="text-xs sm:text-sm space-y-1.5 font-bold text-slate-700 bg-white/80 p-3 rounded-xl">
+                        <div>🟦 <b>Square:</b> 4 × Side</div>
+                        <div class="text-orange-700 pl-4">↳ Find Side = Perimeter ÷ 4</div>
+                        <div>🟩 <b>Rectangle:</b> 2 × (L + W)</div>
+                        <div class="text-orange-700 pl-4">↳ Find Missing Side = (P ÷ 2) − Other Side</div>
+                    </div>
+                </div>
+
+                <!-- AREA CARD -->
+                <div class="bg-emerald-50 border-3 border-emerald-300 rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-display text-xl font-bold text-emerald-700">🌱 AREA</h3>
+                        <span class="text-xs font-black bg-emerald-200 text-emerald-900 px-2.5 py-0.5 rounded-full">cm² or m²</span>
+                    </div>
+                    <p class="text-sm font-bold text-slate-700">
+                        The total space <span class="text-emerald-600 underline">INSIDE the shape</span> (like counting all the square grass tiles inside!).
+                    </p>
+                    <!-- Mini Illustration -->
+                    <div class="bg-white rounded-xl p-2 border border-emerald-200 flex justify-center">
+                        <svg viewBox="0 0 180 95" class="w-44 h-auto">
+                            <rect x="35" y="20" width="110" height="55" fill="#A7F3D0" stroke="#059669" stroke-width="3" rx="3"/>
+                            <!-- Grid lines -->
+                            <line x1="62.5" y1="20" x2="62.5" y2="75" stroke="#34D399" stroke-width="1.5"/>
+                            <line x1="90" y1="20" x2="90" y2="75" stroke="#34D399" stroke-width="1.5"/>
+                            <line x1="117.5" y1="20" x2="117.5" y2="75" stroke="#34D399" stroke-width="1.5"/>
+                            <line x1="35" y1="47.5" x2="145" y2="47.5" stroke="#34D399" stroke-width="1.5"/>
+                            <text x="90" y="14" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">4 tiles</text>
+                            <text x="163" y="51" text-anchor="middle" font-size="12" font-weight="800" fill="#047857">2</text>
+                            <text x="90" y="90" text-anchor="middle" font-size="11" font-weight="800" fill="#059669">4 × 2 = 8 square tiles!</text>
+                        </svg>
+                    </div>
+                    <div class="text-xs sm:text-sm space-y-1.5 font-bold text-slate-700 bg-white/80 p-3 rounded-xl">
+                        <div>🟦 <b>Square:</b> Side × Side</div>
+                        <div class="text-emerald-700 pl-4">↳ Find Side: What ? × ? = Area</div>
+                        <div>🟩 <b>Rectangle:</b> Length × Width</div>
+                        <div class="text-emerald-700 pl-4">↳ Find Missing Side = Area ÷ Other Side</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Level 4 Pro Tip -->
+            <div class="bg-purple-50 border-2 border-purple-300 rounded-2xl p-3.5 text-xs sm:text-sm font-bold text-purple-950">
+                <span class="font-display text-purple-700 text-base">👑 Level 4 Master Secret:</span>
+                To jump from <b>Perimeter → Area</b> (or <b>Area → Perimeter</b>), always use <b>2 Steps</b>:
+                <span class="block mt-1 text-purple-800">Step 1: Find the missing side length first! &nbsp;→&nbsp; Step 2: Calculate the new Perimeter or Area!</span>
+            </div>
+
+            <div class="text-center">
+                <button onclick="closeModal('guide-modal')" class="btn-game bg-blue-500 text-white font-display font-bold px-8 py-2.5 rounded-2xl border-2 border-blue-700">
+                    Got it! Let's Play! ⚡
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MODAL 2: POKÉDEX COLLECTION
+         ========================================= -->
+    <div id="pokedex-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white rounded-3xl max-w-3xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border-4 border-red-500 p-5 sm:p-6 space-y-4">
+            <div class="flex items-center justify-between border-b-2 border-slate-100 pb-3">
+                <div>
+                    <h2 class="font-display text-2xl font-bold text-red-600 flex items-center gap-2">
+                        <span>🎒</span> My Pokédex Collection
+                    </h2>
+                    <p id="pokedex-subtitle" class="text-xs sm:text-sm font-bold text-slate-500">
+                        Catch Pokémon in every level to fill your Pokédex!
+                    </p>
+                </div>
+                <button onclick="closeModal('pokedex-modal')" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 font-bold text-slate-600 text-lg flex items-center justify-center">
+                    ✕
+                </button>
+            </div>
+
+            <!-- Pokédex Grid grouped by Level -->
+            <div id="pokedex-content" class="space-y-5">
+                <!-- Populated by openPokedex() -->
+            </div>
+
+            <!-- Reset Progress Footer (Inline confirmation, NO confirm()) -->
+            <div class="border-t-2 border-slate-100 pt-3 flex flex-wrap items-center justify-between gap-2">
+                <div id="reset-area" class="flex items-center gap-2">
+                    <button id="btn-reset-ask" onclick="askResetProgress()" class="text-xs font-bold text-slate-400 hover:text-red-500 underline">
+                        Reset Saved Progress
+                    </button>
+                    <div id="reset-confirm-box" class="hidden flex items-center gap-2 bg-red-50 border border-red-200 px-3 py-1.5 rounded-xl">
+                        <span class="text-xs font-bold text-red-700">Clear all caught Pokémon?</span>
+                        <button onclick="confirmResetProgress()" class="text-xs font-black bg-red-500 text-white px-2.5 py-1 rounded-lg hover:bg-red-600">Yes</button>
+                        <button onclick="cancelResetProgress()" class="text-xs font-bold bg-slate-200 text-slate-700 px-2.5 py-1 rounded-lg hover:bg-slate-300">Cancel</button>
+                    </div>
+                </div>
+                <button onclick="closeModal('pokedex-modal')" class="btn-game bg-red-500 text-white font-display font-bold px-6 py-2 rounded-2xl border-2 border-red-700">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =========================================
+         MAIN GAME JAVASCRIPT ENGINE
+         ========================================= -->
+    <script>
+        /* =========================================================
+           1. POKÉMON ROSTER & CUSTOM HAND-CRAFTED VECTOR ARTWORK
+              (24 Pokémon: 6 unique encounters for each of the 4 levels)
+           ========================================================= */
+        const LEVEL_CONFIG = [
+            {
+                id: 1,
+                name: "Perimeter Plains",
+                badgeName: "Fence Badge",
+                badgeIcon: "🌿",
+                themeGrad: "from-emerald-400 to-green-600",
+                cardBg: "bg-gradient-to-br from-emerald-50 to-green-100 border-emerald-400",
+                stageBg: "from-sky-300 via-emerald-200 to-green-400",
+                pillClass: "bg-emerald-100 text-emerald-800",
+                shortDesc: "Perimeter of squares & rectangles + find missing sides!",
+                skills: ["Find Perimeter (Border)", "Perimeter Given → Find Side"],
+                pokemonIds: ["bulbasaur", "caterpie", "pidgey", "oddish", "bellsprout", "pikachu"]
+            },
+            {
+                id: 2,
+                name: "Area Bay",
+                badgeName: "Splash Badge",
+                badgeIcon: "💧",
+                themeGrad: "from-sky-400 to-blue-600",
+                cardBg: "bg-gradient-to-br from-sky-50 to-blue-100 border-sky-400",
+                stageBg: "from-cyan-200 via-sky-300 to-blue-400",
+                pillClass: "bg-sky-100 text-sky-800",
+                shortDesc: "Area of squares & rectangles + find missing sides!",
+                skills: ["Find Area (Inside Tiles)", "Area Given → Find Side"],
+                pokemonIds: ["squirtle", "psyduck", "magikarp", "staryu", "poliwag", "lapras"]
+            },
+            {
+                id: 3,
+                name: "Gym Mix-Up",
+                badgeName: "Blaze Badge",
+                badgeIcon: "🔥",
+                themeGrad: "from-amber-400 to-orange-600",
+                cardBg: "bg-gradient-to-br from-amber-50 to-orange-100 border-orange-400",
+                stageBg: "from-amber-200 via-orange-200 to-rose-300",
+                pillClass: "bg-orange-100 text-orange-800",
+                shortDesc: "Mixed Perimeter & Area battles! Watch the clues carefully!",
+                skills: ["Level 1 + Level 2 Mixed", "Spot Perimeter vs. Area"],
+                pokemonIds: ["charmander", "jigglypuff", "eevee", "meowth", "growlithe", "snorlax"]
+            },
+            {
+                id: 4,
+                name: "Master League",
+                badgeName: "Champion Crown",
+                badgeIcon: "👑",
+                themeGrad: "from-purple-500 to-indigo-700",
+                cardBg: "bg-gradient-to-br from-purple-50 to-indigo-100 border-purple-400",
+                stageBg: "from-indigo-300 via-purple-300 to-fuchsia-400",
+                pillClass: "bg-purple-100 text-purple-800",
+                shortDesc: "2-Step Boss Puzzles: Perimeter → Area & Area → Perimeter!",
+                skills: ["Perimeter Given → Find Area", "Area Given → Find Perimeter"],
+                pokemonIds: ["dratini", "gengar", "alakazam", "gyarados", "charizard", "mewtwo"]
+            }
+        ];
+
+        const POKEMON_DATA = {
+            // Level 1
+            bulbasaur: { name: "Bulbasaur", type: "Grass", level: 1 },
+            caterpie:  { name: "Caterpie",  type: "Bug",   level: 1 },
+            pidgey:    { name: "Pidgey",    type: "Flying",level: 1 },
+            oddish:    { name: "Oddish",    type: "Grass", level: 1 },
+            bellsprout:{ name: "Bellsprout",type: "Grass", level: 1 },
+            pikachu:   { name: "Pikachu",   type: "Electric", level: 1, boss: true },
+            // Level 2
+            squirtle:  { name: "Squirtle",  type: "Water", level: 2 },
+            psyduck:   { name: "Psyduck",   type: "Water", level: 2 },
+            magikarp:  { name: "Magikarp",  type: "Water", level: 2 },
+            staryu:    { name: "Staryu",    type: "Water", level: 2 },
+            poliwag:   { name: "Poliwag",   type: "Water", level: 2 },
+            lapras:    { name: "Lapras",    type: "Water", level: 2, boss: true },
+            // Level 3
+            charmander:{ name: "Charmander",type: "Fire",  level: 3 },
+            jigglypuff:{ name: "Jigglypuff",type: "Fairy", level: 3 },
+            eevee:     { name: "Eevee",     type: "Normal",level: 3 },
+            meowth:    { name: "Meowth",    type: "Normal",level: 3 },
+            growlithe: { name: "Growlithe", type: "Fire",  level: 3 },
+            snorlax:   { name: "Snorlax",   type: "Normal",level: 3, boss: true },
+            // Level 4
+            dratini:   { name: "Dratini",   type: "Dragon",level: 4 },
+            gengar:    { name: "Gengar",    type: "Ghost", level: 4 },
+            alakazam:  { name: "Alakazam",  type: "Psychic",level: 4 },
+            gyarados:  { name: "Gyarados",  type: "Dragon",level: 4 },
+            charizard: { name: "Charizard", type: "Fire",  level: 4 },
+            mewtwo:    { name: "Mewtwo",    type: "Psychic",level: 4, boss: true }
+        };
+
+        /**
+         * Returns adorable, crisp, self-contained inline SVG artwork for any of the 24 Pokémon.
+         */
+        function getPokemonSVG(id) {
+            const art = {
+                pikachu: `
+                    <!-- Lightning Tail -->
+                    <polygon points="84,78 106,62 96,56 113,34 94,45 101,53 78,70" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Ears -->
+                    <path d="M 38 42 L 22 10 L 50 32 Z" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M 22 10 L 31 28 L 38 22 Z" fill="#1E293B"/>
+                    <path d="M 82 42 L 98 10 L 70 32 Z" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M 98 10 L 89 28 L 82 22 Z" fill="#1E293B"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="84" rx="26" ry="24" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="54" r="27" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Red Cheeks -->
+                    <circle cx="40" cy="61" r="6.5" fill="#EF4444"/>
+                    <circle cx="80" cy="61" r="6.5" fill="#EF4444"/>
+                    <!-- Eyes -->
+                    <circle cx="48" cy="50" r="5" fill="#1E293B"/>
+                    <circle cx="46.5" cy="48.5" r="2" fill="#FFFFFF"/>
+                    <circle cx="72" cy="50" r="5" fill="#1E293B"/>
+                    <circle cx="70.5" cy="48.5" r="2" fill="#FFFFFF"/>
+                    <!-- Nose & Smile -->
+                    <polygon points="58,56 62,56 60,58.5" fill="#1E293B"/>
+                    <path d="M 52 62 Q 56 66 60 62 Q 64 66 68 62" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Cute Paws -->
+                    <ellipse cx="45" cy="83" rx="6" ry="4" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="75" cy="83" rx="6" ry="4" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>
+                `,
+                bulbasaur: `
+                    <!-- Bulb on back -->
+                    <path d="M 35 55 Q 60 10 85 55 Q 60 68 35 55 Z" fill="#22C55E" stroke="#1E293B" stroke-width="3"/>
+                    <path d="M 52 30 Q 60 16 68 30" fill="none" stroke="#15803D" stroke-width="3" stroke-linecap="round"/>
+                    <path d="M 48 52 Q 60 32 72 52" fill="none" stroke="#15803D" stroke-width="2.5"/>
+                    <!-- Body -->
+                    <rect x="26" y="48" width="68" height="46" rx="22" fill="#5EEAD4" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Ears -->
+                    <polygon points="34,54 30,40 44,48" fill="#5EEAD4" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="86,54 90,40 76,48" fill="#5EEAD4" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Spots -->
+                    <circle cx="38" cy="60" r="4" fill="#0F766E" opacity="0.65"/>
+                    <circle cx="80" cy="60" r="3.5" fill="#0F766E" opacity="0.65"/>
+                    <!-- Feet -->
+                    <rect x="33" y="86" width="16" height="16" rx="7" fill="#5EEAD4" stroke="#1E293B" stroke-width="3"/>
+                    <rect x="71" y="86" width="16" height="16" rx="7" fill="#5EEAD4" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Red Eyes -->
+                    <ellipse cx="46" cy="69" rx="6" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                    <ellipse cx="47" cy="69" rx="3.5" ry="5" fill="#DC2626"/>
+                    <circle cx="46" cy="67" r="1.5" fill="#FFFFFF"/>
+                    <ellipse cx="74" cy="69" rx="6" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                    <ellipse cx="73" cy="69" rx="3.5" ry="5" fill="#DC2626"/>
+                    <circle cx="72" cy="67" r="1.5" fill="#FFFFFF"/>
+                    <!-- Big Happy Smile -->
+                    <path d="M 46 80 Q 60 89 74 80" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                `,
+                caterpie: `
+                    <!-- Segmented Tail -->
+                    <circle cx="92" cy="86" r="10" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <circle cx="78" cy="88" r="13" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <circle cx="62" cy="84" r="15" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <circle cx="48" cy="70" r="16" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Yellow Spots -->
+                    <circle cx="62" cy="84" r="5" fill="#FDE047"/>
+                    <circle cx="78" cy="88" r="4" fill="#FDE047"/>
+                    <!-- Red Y Antenna -->
+                    <path d="M 48 42 L 48 28 L 36 16 M 48 28 L 60 16" fill="none" stroke="#EF4444" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+                    <!-- Head -->
+                    <circle cx="48" cy="54" r="20" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Cream Chin -->
+                    <ellipse cx="48" cy="67" rx="12" ry="6" fill="#FEF08A"/>
+                    <!-- Big Cute Eyes -->
+                    <circle cx="40" cy="51" r="6" fill="#FEF08A" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="40" cy="51" r="3.5" fill="#1E293B"/>
+                    <circle cx="39" cy="49.5" r="1.4" fill="#FFFFFF"/>
+                    <circle cx="56" cy="51" r="6" fill="#FEF08A" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="56" cy="51" r="3.5" fill="#1E293B"/>
+                    <circle cx="55" cy="49.5" r="1.4" fill="#FFFFFF"/>
+                    <!-- Smile -->
+                    <path d="M 43 62 Q 48 66 53 62" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                `,
+                pidgey: `
+                    <!-- Wings -->
+                    <ellipse cx="32" cy="70" rx="16" ry="11" transform="rotate(-25 32 70)" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="88" cy="70" rx="16" ry="11" transform="rotate(25 88 70)" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="75" rx="24" ry="25" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Head Crest -->
+                    <path d="M 46 34 Q 60 12 74 34 Z" fill="#D97706" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="48" r="22" fill="#D97706" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Cream Face -->
+                    <ellipse cx="60" cy="54" rx="16" ry="13" fill="#FEF3C7"/>
+                    <!-- Eyes + Stripe -->
+                    <circle cx="50" cy="48" r="4.5" fill="#1E293B"/>
+                    <circle cx="49" cy="46.5" r="1.6" fill="#FFFFFF"/>
+                    <circle cx="70" cy="48" r="4.5" fill="#1E293B"/>
+                    <circle cx="69" cy="46.5" r="1.6" fill="#FFFFFF"/>
+                    <!-- Beak -->
+                    <polygon points="54,54 66,54 60,64" fill="#FB923C" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+                    <!-- Feet -->
+                    <path d="M 50 98 L 46 108 M 50 98 L 54 108 M 70 98 L 66 108 M 70 98 L 74 108" stroke="#FB923C" stroke-width="4" stroke-linecap="round"/>
+                `,
+                oddish: `
+                    <!-- Leaves Crown -->
+                    <ellipse cx="60" cy="24" rx="10" ry="22" fill="#22C55E" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="38" cy="34" rx="9" ry="20" transform="rotate(-38 38 34)" fill="#16A34A" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="82" cy="34" rx="9" ry="20" transform="rotate(38 82 34)" fill="#16A34A" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="26" cy="48" rx="8" ry="16" transform="rotate(-65 26 48)" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="94" cy="48" rx="8" ry="16" transform="rotate(65 94 48)" fill="#4ADE80" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Feet -->
+                    <ellipse cx="46" cy="98" rx="10" ry="7" fill="#1E3A8A" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="74" cy="98" rx="10" ry="7" fill="#1E3A8A" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Round Navy Body -->
+                    <circle cx="60" cy="72" r="27" fill="#2563EB" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Cute Red Eyes -->
+                    <circle cx="49" cy="69" r="5" fill="#EF4444"/>
+                    <circle cx="48" cy="67.5" r="1.8" fill="#FFFFFF"/>
+                    <circle cx="71" cy="69" r="5" fill="#EF4444"/>
+                    <circle cx="70" cy="67.5" r="1.8" fill="#FFFFFF"/>
+                    <!-- Little Smile -->
+                    <path d="M 54 79 Q 60 85 66 79" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                `,
+                bellsprout: `
+                    <!-- Stem & Roots -->
+                    <path d="M 60 58 Q 52 80 60 98" fill="none" stroke="#854D0E" stroke-width="7" stroke-linecap="round"/>
+                    <path d="M 60 98 L 45 108 M 60 98 L 75 108" stroke="#854D0E" stroke-width="5" stroke-linecap="round"/>
+                    <!-- Leaf Arms -->
+                    <ellipse cx="34" cy="74" rx="18" ry="9" transform="rotate(-20 34 74)" fill="#22C55E" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="86" cy="74" rx="18" ry="9" transform="rotate(20 86 74)" fill="#22C55E" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Yellow Bell Head -->
+                    <circle cx="60" cy="40" r="24" fill="#FDE047" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Pink Bell Mouth -->
+                    <ellipse cx="60" cy="54" rx="11" ry="7" fill="#F472B6" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="60" cy="54" rx="5" ry="3.5" fill="#9D174D"/>
+                    <!-- Eyes -->
+                    <circle cx="48" cy="36" r="4" fill="#1E293B"/>
+                    <circle cx="47" cy="35" r="1.4" fill="#FFFFFF"/>
+                    <circle cx="72" cy="36" r="4" fill="#1E293B"/>
+                    <circle cx="71" cy="35" r="1.4" fill="#FFFFFF"/>
+                `,
+                squirtle: `
+                    <!-- Curled Tail -->
+                    <path d="M 84 82 Q 112 78 106 58 Q 98 48 90 60" fill="#60A5FA" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Shell Behind -->
+                    <ellipse cx="60" cy="76" rx="28" ry="27" fill="#92400E" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Cream Belly Shell -->
+                    <ellipse cx="60" cy="78" rx="21" ry="22" fill="#FEF08A" stroke="#1E293B" stroke-width="2.5"/>
+                    <line x1="42" y1="78" x2="78" y2="78" stroke="#CA8A04" stroke-width="2"/>
+                    <line x1="60" y1="58" x2="60" y2="98" stroke="#CA8A04" stroke-width="2"/>
+                    <!-- Arms & Feet -->
+                    <ellipse cx="32" cy="74" rx="9" ry="6" transform="rotate(-20 32 74)" fill="#60A5FA" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="88" cy="74" rx="9" ry="6" transform="rotate(20 88 74)" fill="#60A5FA" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="45" cy="100" rx="9" ry="7" fill="#60A5FA" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="75" cy="100" rx="9" ry="7" fill="#60A5FA" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="44" r="24" fill="#60A5FA" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Eyes -->
+                    <ellipse cx="50" cy="42" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="49" cy="40" r="2" fill="#FFFFFF"/>
+                    <ellipse cx="70" cy="42" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="69" cy="40" r="2" fill="#FFFFFF"/>
+                    <!-- Smile -->
+                    <path d="M 48 53 Q 60 62 72 53" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                `,
+                psyduck: `
+                    <!-- Three Head Hairs -->
+                    <path d="M 60 22 L 54 10 M 60 22 L 60 8 M 60 22 L 66 10" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="80" rx="26" ry="24" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="46" r="24" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Arms holding head -->
+                    <ellipse cx="33" cy="58" rx="8" ry="12" transform="rotate(-25 33 58)" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="87" cy="58" rx="8" ry="12" transform="rotate(25 87 58)" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Wide Goofy Eyes -->
+                    <circle cx="48" cy="41" r="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="48" cy="41" r="2" fill="#1E293B"/>
+                    <circle cx="72" cy="41" r="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="72" cy="41" r="2" fill="#1E293B"/>
+                    <!-- Duck Bill -->
+                    <ellipse cx="60" cy="57" rx="18" ry="10" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                    <circle cx="54" cy="55" r="1.5" fill="#1E293B"/>
+                    <circle cx="66" cy="55" r="1.5" fill="#1E293B"/>
+                    <!-- Feet -->
+                    <ellipse cx="46" cy="103" rx="10" ry="5" fill="#FDBA74" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="74" cy="103" rx="10" ry="5" fill="#FDBA74" stroke="#1E293B" stroke-width="2.5"/>
+                `,
+                magikarp: `
+                    <!-- Tail Fin -->
+                    <polygon points="84,62 112,38 106,62 112,86" fill="#FEF3C7" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Top Crown Fin -->
+                    <polygon points="40,42 50,16 60,34 70,16 78,42" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Bottom Fin -->
+                    <polygon points="48,84 58,104 68,84" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Fish Body -->
+                    <ellipse cx="56" cy="62" rx="36" ry="26" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Big Goofy Eye -->
+                    <circle cx="40" cy="54" r="9" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="38" cy="54" r="3.5" fill="#1E293B"/>
+                    <!-- Open Mouth -->
+                    <ellipse cx="22" cy="66" rx="7" ry="10" fill="#FDA4AF" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Whiskers -->
+                    <path d="M 32 72 Q 16 86 24 98" fill="none" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+                    <path d="M 42 74 Q 36 92 48 96" fill="none" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+                `,
+                staryu: `
+                    <!-- 5-Point Star Body -->
+                    <polygon points="60,10 73,42 108,44 80,66 90,100 60,80 30,100 40,66 12,44 47,42" fill="#D97706" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- Gold Center Ring -->
+                    <circle cx="60" cy="58" r="18" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Glowing Red Core Gem -->
+                    <circle cx="60" cy="58" r="11" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+                    <ellipse cx="56" cy="54" rx="3.5" ry="2" transform="rotate(-35 56 54)" fill="#FFFFFF" opacity="0.8"/>
+                `,
+                poliwag: `
+                    <!-- Translucent Swish Tail -->
+                    <path d="M 86 68 Q 116 54 110 72 Q 104 86 84 78 Z" fill="#BAE6FD" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Feet -->
+                    <ellipse cx="44" cy="94" rx="10" ry="7" fill="#3B82F6" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="76" cy="94" rx="10" ry="7" fill="#3B82F6" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Round Blue Body -->
+                    <circle cx="60" cy="64" r="32" fill="#3B82F6" stroke="#1E293B" stroke-width="3"/>
+                    <!-- White Belly + Iconic Spiral -->
+                    <circle cx="60" cy="72" r="20" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <path d="M 60 72 C 63 72 64 68 60 66 C 54 64 52 72 56 77 C 62 82 72 78 72 70 C 72 61 60 56 51 62" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Eyes -->
+                    <circle cx="45" cy="44" r="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="45" cy="44" r="4.5" fill="#1E293B"/>
+                    <circle cx="44" cy="42.5" r="1.6" fill="#FFFFFF"/>
+                    <circle cx="75" cy="44" r="8" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="75" cy="44" r="4.5" fill="#1E293B"/>
+                    <circle cx="74" cy="42.5" r="1.6" fill="#FFFFFF"/>
+                    <!-- Cute Pink Lips -->
+                    <ellipse cx="60" cy="53" rx="7" ry="4" fill="#F472B6" stroke="#1E293B" stroke-width="2"/>
+                `,
+                lapras: `
+                    <!-- Grey Bumpy Shell -->
+                    <path d="M 38 78 Q 66 36 96 78 Z" fill="#94A3B8" stroke="#1E293B" stroke-width="3"/>
+                    <circle cx="62" cy="60" r="5" fill="#CBD5E1" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="78" cy="66" r="5" fill="#CBD5E1" stroke="#1E293B" stroke-width="2"/>
+                    <!-- Body & Flippers -->
+                    <ellipse cx="64" cy="84" rx="34" ry="16" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="42" cy="96" rx="14" ry="6" transform="rotate(-10 42 96)" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="84" cy="96" rx="14" ry="6" transform="rotate(10 84 96)" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Long Graceful Neck -->
+                    <path d="M 38 80 Q 26 52 38 30" fill="none" stroke="#38BDF8" stroke-width="18" stroke-linecap="round"/>
+                    <path d="M 38 80 Q 26 52 38 30" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round" opacity="0.25"/>
+                    <!-- Head & Horn -->
+                    <circle cx="38" cy="30" r="15" fill="#38BDF8" stroke="#1E293B" stroke-width="3"/>
+                    <polygon points="34,16 38,6 44,16" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Curled Ear -->
+                    <circle cx="51" cy="28" r="5.5" fill="#38BDF8" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Eye & Smile -->
+                    <circle cx="32" cy="28" r="3.5" fill="#1E293B"/>
+                    <circle cx="31" cy="27" r="1.2" fill="#FFFFFF"/>
+                    <path d="M 26 35 Q 32 39 38 35" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>
+                `,
+                charmander: `
+                    <!-- Tail & Flame -->
+                    <path d="M 78 86 Q 100 84 102 64" fill="none" stroke="#F97316" stroke-width="10" stroke-linecap="round"/>
+                    <path d="M 102 64 Q 92 48 102 32 Q 114 48 102 64 Z" fill="#EF4444" stroke="#B91C1C" stroke-width="2"/>
+                    <path d="M 102 60 Q 97 50 102 42 Q 107 50 102 60 Z" fill="#FDE047"/>
+                    <!-- Body -->
+                    <ellipse cx="56" cy="78" rx="23" ry="24" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="56" cy="82" rx="15" ry="17" fill="#FEF08A"/>
+                    <!-- Head -->
+                    <circle cx="56" cy="46" r="23" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Eyes -->
+                    <ellipse cx="46" cy="44" rx="4.5" ry="6" fill="#0F766E" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="45" cy="42" r="2" fill="#FFFFFF"/>
+                    <ellipse cx="66" cy="44" rx="4.5" ry="6" fill="#0F766E" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="65" cy="42" r="2" fill="#FFFFFF"/>
+                    <!-- Smile -->
+                    <path d="M 45 55 Q 56 64 67 55" fill="none" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Arms & Feet -->
+                    <ellipse cx="33" cy="74" rx="8" ry="5" transform="rotate(-25 33 74)" fill="#F97316" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="78" cy="74" rx="8" ry="5" transform="rotate(25 78 74)" fill="#F97316" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="44" cy="100" rx="8" ry="6" fill="#F97316" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="68" cy="100" rx="8" ry="6" fill="#F97316" stroke="#1E293B" stroke-width="2.5"/>
+                `,
+                jigglypuff: `
+                    <!-- Cat Ears -->
+                    <polygon points="32,42 26,18 50,30" fill="#F9A8D4" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="88,42 94,18 70,30" fill="#F9A8D4" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Round Pink Body -->
+                    <circle cx="60" cy="64" r="34" fill="#FBCFE8" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Hair Curl Tuft -->
+                    <path d="M 52 34 Q 62 20 72 34 Q 68 46 58 42 Q 54 38 60 34" fill="#FBCFE8" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Huge Sparkling Teal Eyes -->
+                    <circle cx="45" cy="60" r="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="45" cy="60" r="7" fill="#14B8A6"/>
+                    <circle cx="42" cy="57" r="3" fill="#FFFFFF"/>
+                    <circle cx="75" cy="60" r="10" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <circle cx="75" cy="60" r="7" fill="#14B8A6"/>
+                    <circle cx="72" cy="57" r="3" fill="#FFFFFF"/>
+                    <!-- Singing Smile -->
+                    <path d="M 54 74 Q 60 80 66 74" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+                    <!-- Tiny Feet -->
+                    <ellipse cx="44" cy="97" rx="9" ry="5" fill="#F9A8D4" stroke="#1E293B" stroke-width="2.5"/>
+                    <ellipse cx="76" cy="97" rx="9" ry="5" fill="#F9A8D4" stroke="#1E293B" stroke-width="2.5"/>
+                `,
+                eevee: `
+                    <!-- Bushy Tail -->
+                    <path d="M 78 84 Q 112 72 104 48 Q 92 48 82 68 Z" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <path d="M 96 58 Q 106 46 105 56 Z" fill="#FEF3C7"/>
+                    <!-- Long Fox Ears -->
+                    <ellipse cx="36" cy="28" rx="9" ry="22" transform="rotate(-24 36 28)" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="36" cy="28" rx="4" ry="13" transform="rotate(-24 36 28)" fill="#451A03"/>
+                    <ellipse cx="84" cy="28" rx="9" ry="22" transform="rotate(24 84 28)" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="84" cy="28" rx="4" ry="13" transform="rotate(24 84 28)" fill="#451A03"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="84" rx="22" ry="18" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Fluffy Cream Mane -->
+                    <path d="M 35 72 Q 46 60 60 66 Q 74 60 85 72 Q 74 88 60 84 Q 46 88 35 72 Z" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="50" r="22" fill="#B45309" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Eyes -->
+                    <ellipse cx="50" cy="48" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="49" cy="46" r="2" fill="#FFFFFF"/>
+                    <ellipse cx="70" cy="48" rx="4.5" ry="6" fill="#1E293B"/>
+                    <circle cx="69" cy="46" r="2" fill="#FFFFFF"/>
+                    <!-- Cute Nose & Smile -->
+                    <polygon points="58,54 62,54 60,57" fill="#1E293B"/>
+                    <path d="M 54 60 Q 60 64 66 60" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                `,
+                meowth: `
+                    <!-- Ears -->
+                    <polygon points="32,44 24,18 48,30" fill="#FEF3C7" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="88,44 96,18 72,30" fill="#FEF3C7" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="84" rx="20" ry="20" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Head -->
+                    <ellipse cx="60" cy="50" rx="26" ry="23" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Golden Coin Charm -->
+                    <ellipse cx="60" cy="33" rx="6" ry="9" fill="#FACC15" stroke="#A16207" stroke-width="2.5"/>
+                    <!-- Whiskers -->
+                    <line x1="20" y1="48" x2="36" y2="50" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="20" y1="56" x2="36" y2="55" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="100" y1="48" x2="84" y2="50" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                    <line x1="100" y1="56" x2="84" y2="55" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Cat Eyes -->
+                    <ellipse cx="48" cy="50" rx="5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                    <ellipse cx="48" cy="50" rx="2" ry="5" fill="#1E293B"/>
+                    <ellipse cx="72" cy="50" rx="5" ry="7" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                    <ellipse cx="72" cy="50" rx="2" ry="5" fill="#1E293B"/>
+                    <!-- Grin -->
+                    <path d="M 48 61 Q 60 69 72 61" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+                `,
+                growlithe: `
+                    <!-- Ears -->
+                    <ellipse cx="34" cy="36" rx="10" ry="14" transform="rotate(-25 34 36)" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="86" cy="36" rx="10" ry="14" transform="rotate(25 86 36)" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="82" rx="24" ry="20" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Fluffy Cream Chest -->
+                    <path d="M 42 74 Q 60 64 78 74 Q 60 94 42 74 Z" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="48" r="23" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Fluffy Cream Hair Tuft -->
+                    <path d="M 46 28 Q 60 12 74 28 Q 60 36 46 28 Z" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Tiger Stripes -->
+                    <path d="M 38 48 L 45 48 M 75 48 L 82 48" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Eyes & Puppy Nose -->
+                    <circle cx="50" cy="48" r="4.5" fill="#1E293B"/>
+                    <circle cx="49" cy="46.5" r="1.6" fill="#FFFFFF"/>
+                    <circle cx="70" cy="48" r="4.5" fill="#1E293B"/>
+                    <circle cx="69" cy="46.5" r="1.6" fill="#FFFFFF"/>
+                    <ellipse cx="60" cy="56" rx="4.5" ry="3.5" fill="#1E293B"/>
+                    <path d="M 52 63 Q 60 68 68 63" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                `,
+                snorlax: `
+                    <!-- Big Cozy Body -->
+                    <ellipse cx="60" cy="74" rx="40" ry="34" fill="#0F766E" stroke="#1E293B" stroke-width="3.5"/>
+                    <!-- Huge Cream Belly -->
+                    <ellipse cx="60" cy="79" rx="29" ry="24" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Ears -->
+                    <polygon points="36,34 32,16 50,26" fill="#0F766E" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="84,34 88,16 70,26" fill="#0F766E" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Head -->
+                    <circle cx="60" cy="42" r="24" fill="#0F766E" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Cream Face -->
+                    <path d="M 40 44 Q 50 32 60 40 Q 70 32 80 44 Q 80 60 60 60 Q 40 60 40 44 Z" fill="#FEF3C7"/>
+                    <!-- Happy Sleepy Closed Eyes -->
+                    <line x1="45" y1="45" x2="54" y2="45" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="66" y1="45" x2="75" y2="45" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <!-- Big Smile with Cute Fangs -->
+                    <path d="M 49 53 Q 60 59 71 53" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+                    <polygon points="51,54 54,54 52.5,50" fill="#FFFFFF"/>
+                    <polygon points="66,54 69,54 67.5,50" fill="#FFFFFF"/>
+                    <!-- Big Cream Feet -->
+                    <ellipse cx="36" cy="100" rx="13" ry="10" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="84" cy="100" rx="13" ry="10" fill="#FEF3C7" stroke="#1E293B" stroke-width="3"/>
+                `,
+                dratini: `
+                    <!-- Coiled Dragon Body -->
+                    <path d="M 92 92 C 108 72 80 56 60 72 C 40 88 26 98 46 104 C 72 110 100 98 84 82" fill="none" stroke="#818CF8" stroke-width="18" stroke-linecap="round"/>
+                    <path d="M 60 70 Q 52 50 56 36" fill="none" stroke="#818CF8" stroke-width="18" stroke-linecap="round"/>
+                    <!-- White Wing Ears -->
+                    <path d="M 38 36 Q 16 20 26 44 Q 32 48 40 42 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <path d="M 74 36 Q 96 20 86 44 Q 80 48 72 42 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <!-- Head -->
+                    <circle cx="56" cy="38" r="20" fill="#818CF8" stroke="#1E293B" stroke-width="3"/>
+                    <!-- White Snout & Forehead Gem -->
+                    <ellipse cx="56" cy="48" rx="13" ry="9" fill="#FFFFFF" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="56" cy="27" r="4" fill="#FFFFFF"/>
+                    <!-- Cute Eyes -->
+                    <ellipse cx="47" cy="37" rx="4" ry="5.5" fill="#1E293B"/>
+                    <circle cx="46" cy="35" r="1.8" fill="#FFFFFF"/>
+                    <ellipse cx="65" cy="37" rx="4" ry="5.5" fill="#1E293B"/>
+                    <circle cx="64" cy="35" r="1.8" fill="#FFFFFF"/>
+                `,
+                gengar: `
+                    <!-- Spiky Shadow Silhouette -->
+                    <path d="M 28 46 L 20 14 L 44 28 L 52 14 L 60 26 L 68 14 L 76 28 L 100 14 L 92 46 C 102 68 94 98 78 102 L 70 96 L 60 102 L 50 96 L 42 102 C 26 98 18 68 28 46 Z" fill="#6D28D9" stroke="#1E293B" stroke-width="3.5" stroke-linejoin="round"/>
+                    <!-- Mischievous Glowing Red Eyes -->
+                    <path d="M 36 52 L 54 60 Q 44 68 36 52 Z" fill="#EF4444" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="45" cy="59" r="2" fill="#FFFFFF"/>
+                    <path d="M 84 52 L 66 60 Q 76 68 84 52 Z" fill="#EF4444" stroke="#1E293B" stroke-width="2"/>
+                    <circle cx="75" cy="59" r="2" fill="#FFFFFF"/>
+                    <!-- Iconic Huge Grin -->
+                    <path d="M 36 74 Q 60 92 84 74 Q 60 80 36 74 Z" fill="#FFFFFF" stroke="#1E293B" stroke-width="2.5"/>
+                    <line x1="48" y1="76" x2="48" y2="83" stroke="#1E293B" stroke-width="2"/>
+                    <line x1="60" y1="78" x2="60" y2="85" stroke="#1E293B" stroke-width="2"/>
+                    <line x1="72" y1="76" x2="72" y2="83" stroke="#1E293B" stroke-width="2"/>
+                `,
+                alakazam: `
+                    <!-- Silver Spoons! -->
+                    <line x1="20" y1="42" x2="34" y2="84" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+                    <ellipse cx="19" cy="36" rx="7" ry="10" transform="rotate(-15 19 36)" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                    <line x1="100" y1="42" x2="86" y2="84" stroke="#94A3B8" stroke-width="4" stroke-linecap="round"/>
+                    <ellipse cx="101" cy="36" rx="7" ry="10" transform="rotate(15 101 36)" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="84" rx="20" ry="20" fill="#FACC15" stroke="#1E293B" stroke-width="3"/>
+                    <rect x="46" y="72" width="28" height="14" rx="5" fill="#92400E" stroke="#1E293B" stroke-width="2"/>
+                    <!-- Long Ears -->
+                    <polygon points="44,36 28,10 54,28" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="76,36 92,10 66,28" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Fox Head -->
+                    <polygon points="60,26 82,48 60,68 38,48" fill="#FACC15" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Long Mustache -->
+                    <path d="M 60 56 Q 38 56 26 70" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round"/>
+                    <path d="M 60 56 Q 82 56 94 70" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round"/>
+                    <!-- Sharp Eyes -->
+                    <line x1="46" y1="45" x2="55" y2="48" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                    <line x1="74" y1="45" x2="65" y2="48" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>
+                `,
+                gyarados: `
+                    <!-- Sea Serpent S-Curve Body -->
+                    <path d="M 98 92 C 110 62 78 66 78 86 C 78 104 42 104 44 74 C 46 50 56 42 56 42" fill="none" stroke="#2563EB" stroke-width="20" stroke-linecap="round"/>
+                    <path d="M 98 92 C 110 62 78 66 78 86 C 78 104 42 104 44 74" fill="none" stroke="#FEF08A" stroke-width="7" stroke-dasharray="6 6" stroke-linecap="round"/>
+                    <!-- Crown Crest -->
+                    <polygon points="36,34 26,12 46,24 58,8 66,26 82,16 74,36" fill="#3B82F6" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Dragon Head -->
+                    <ellipse cx="54" cy="44" rx="22" ry="18" fill="#2563EB" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Fierce Eyes -->
+                    <polygon points="40,38 50,42 42,45" fill="#EF4444"/>
+                    <polygon points="68,38 58,42 66,45" fill="#EF4444"/>
+                    <!-- Roaring Mouth -->
+                    <ellipse cx="54" cy="54" rx="14" ry="8" fill="#DC2626" stroke="#1E293B" stroke-width="2.5"/>
+                    <polygon points="44,49 48,49 46,55" fill="#FFFFFF"/>
+                    <polygon points="60,49 64,49 62,55" fill="#FFFFFF"/>
+                    <!-- Whiskers -->
+                    <path d="M 32 48 Q 14 44 16 62" fill="none" stroke="#FACC15" stroke-width="3.5" stroke-linecap="round"/>
+                    <path d="M 76 48 Q 94 44 92 62" fill="none" stroke="#FACC15" stroke-width="3.5" stroke-linecap="round"/>
+                `,
+                charizard: `
+                    <!-- Dragon Wings -->
+                    <path d="M 52 62 L 10 26 L 16 76 L 44 74 Z" fill="#0D9488" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <path d="M 68 62 L 110 26 L 104 76 L 76 74 Z" fill="#0D9488" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Tail Flame -->
+                    <path d="M 80 90 Q 106 88 106 66" fill="none" stroke="#EA580C" stroke-width="8" stroke-linecap="round"/>
+                    <path d="M 106 66 Q 97 52 106 38 Q 116 52 106 66 Z" fill="#EF4444"/>
+                    <path d="M 106 62 Q 102 54 106 46 Q 110 54 106 62 Z" fill="#FDE047"/>
+                    <!-- Body -->
+                    <ellipse cx="60" cy="80" rx="22" ry="24" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="60" cy="83" rx="14" ry="17" fill="#FEF08A"/>
+                    <!-- Horns & Head -->
+                    <polygon points="48,34 40,12 56,28" fill="#F97316" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+                    <polygon points="72,34 80,12 64,28" fill="#F97316" stroke="#1E293B" stroke-width="2.5" stroke-linejoin="round"/>
+                    <ellipse cx="60" cy="44" rx="19" ry="17" fill="#F97316" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Cool Eyes -->
+                    <polygon points="46,41 55,44 48,47" fill="#38BDF8" stroke="#1E293B" stroke-width="1.5"/>
+                    <polygon points="74,41 65,44 72,47" fill="#38BDF8" stroke="#1E293B" stroke-width="1.5"/>
+                    <!-- Snout Smile -->
+                    <path d="M 48 53 Q 60 59 72 53" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+                `,
+                mewtwo: `
+                    <!-- Psychic Glowing Aura -->
+                    <circle cx="60" cy="60" r="46" fill="none" stroke="#C084FC" stroke-width="3" stroke-dasharray="10 6" opacity="0.75"/>
+                    <!-- Purple Tail -->
+                    <path d="M 70 86 Q 108 92 104 54 Q 100 38 88 48" fill="none" stroke="#9333EA" stroke-width="11" stroke-linecap="round"/>
+                    <!-- Sleek Body -->
+                    <ellipse cx="60" cy="82" rx="18" ry="22" fill="#E9D5FF" stroke="#1E293B" stroke-width="3"/>
+                    <ellipse cx="60" cy="88" rx="13" ry="14" fill="#9333EA"/>
+                    <!-- Cat-like Ears -->
+                    <polygon points="46,34 40,14 54,28" fill="#E9D5FF" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <polygon points="74,34 80,14 66,28" fill="#E9D5FF" stroke="#1E293B" stroke-width="3" stroke-linejoin="round"/>
+                    <!-- Head -->
+                    <ellipse cx="60" cy="42" rx="19" ry="18" fill="#E9D5FF" stroke="#1E293B" stroke-width="3"/>
+                    <!-- Intense Psychic Eyes -->
+                    <polygon points="45,40 55,44 47,48" fill="#7E22CE"/>
+                    <circle cx="49" cy="44" r="1.5" fill="#FFFFFF"/>
+                    <polygon points="75,40 65,44 73,48" fill="#7E22CE"/>
+                    <circle cx="71" cy="44" r="1.5" fill="#FFFFFF"/>
+                    <!-- Calm Legendary Smile -->
+                    <path d="M 52 52 Q 60 55 68 52" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round"/>
+                    <!-- Arms raised with psychic orb -->
+                    <circle cx="28" cy="66" r="8" fill="#A855F7" opacity="0.5"/>
+                    <circle cx="28" cy="66" r="4" fill="#F3E8FF"/>
+                    <circle cx="92" cy="66" r="8" fill="#A855F7" opacity="0.5"/>
+                    <circle cx="92" cy="66" r="4" fill="#F3E8FF"/>
+                `
+            };
+
+            return `<svg viewBox="0 0 120 120" class="w-full h-full drop-shadow-md">${art[id] || art.pikachu}</svg>`;
+        }
+
+        /* =========================================================
+           2. SOUND EFFECTS ENGINE (Tone.js with safe fallback)
+           ========================================================= */
+        let soundEnabled = true;
+        let synth = null;
+
+        function initAudio() {
+            try {
+                if (typeof Tone !== 'undefined' && !synth) {
+                    synth = new Tone.PolySynth(Tone.Synth, {
+                        oscillator: { type: "triangle" },
+                        envelope: { attack: 0.02, decay: 0.12, sustain: 0.15, release: 0.3 }
+                    }).toDestination();
+                    synth.volume.value = -8;
+                }
+            } catch (e) {
+                console.warn("Audio init skipped:", e);
+            }
+        }
+
+        async function playSound(type) {
+            if (!soundEnabled) return;
+            try {
+                if (typeof Tone === 'undefined') return;
+                if (Tone.context.state !== 'running') {
+                    await Tone.start();
+                }
+                initAudio();
+                if (!synth) return;
+
+                const now = Tone.now();
+                if (type === 'click') {
+                    synth.triggerAttackRelease("C5", "32n", now);
+                } else if (type === 'hint') {
+                    synth.triggerAttackRelease("E5", "16n", now);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.08);
+                } else if (type === 'wrong') {
+                    synth.triggerAttackRelease("E3", "16n", now);
+                    synth.triggerAttackRelease("C3", "8n", now + 0.1);
+                } else if (type === 'catch') {
+                    // Cheerful "Gotcha!" fanfare
+                    synth.triggerAttackRelease("C5", "16n", now);
+                    synth.triggerAttackRelease("E5", "16n", now + 0.1);
+                    synth.triggerAttackRelease("G5", "16n", now + 0.2);
+                    synth.triggerAttackRelease(["C6", "E6"], "4n", now + 0.32);
+                } else if (type === 'victory') {
+                    const notes = ["C5", "D5", "E5", "G5", "E5", "C6"];
+                    const times = [0, 0.1, 0.2, 0.32, 0.46, 0.58];
+                    notes.forEach((n, i) => synth.triggerAttackRelease(n, "8n", now + times[i]));
+                }
+            } catch (e) {
+                // Gracefully ignore audio errors
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('btn-sound').textContent = soundEnabled ? '🔊' : '🔇';
+            if (soundEnabled) playSound('click');
+        }
+
+        /* =========================================================
+           3. PERSISTENT TRAINER STATE (localStorage)
+           ========================================================= */
+        const STORAGE_KEY = 'pokemath_perimeter_area_v1';
+
+        let trainerState = {
+            caught: [], // array of pokemon IDs
+            levelStars: { 1: 0, 2: 0, 3: 0, 4: 0 },
+            badges: [], // array of level IDs (1..4)
+            bestStreak: 0
+        };
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    trainerState = {
+                        caught: Array.isArray(parsed.caught) ? parsed.caught : [],
+                        levelStars: Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, parsed.levelStars || {}),
+                        badges: Array.isArray(parsed.badges) ? parsed.badges : [],
+                        bestStreak: Number(parsed.bestStreak) || 0
+                    };
+                }
+            } catch (e) {
+                console.warn("Could not read saved state:", e);
+            }
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(trainerState));
+            } catch (e) {
+                console.warn("Could not save state:", e);
+            }
+        }
+
+        /* =========================================================
+           4. MATH QUESTION GENERATOR FOR ALL 4 LEVELS
+           ========================================================= */
+        function randInt(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function shuffleArray(arr) {
+            const copy = [...arr];
+            for (let i = copy.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [copy[i], copy[j]] = [copy[j], copy[i]];
+            }
+            return copy;
+        }
+
+        /**
+         * Generates a single math problem given a sub-type code.
+         * Every question returns:
+         * - shape: 'square' | 'rectangle'
+         * - w, h: numeric dimensions (w = length/horizontal, h = width/vertical; for square w===h)
+         * - unit: 'cm' | 'm'
+         * - answerUnit: 'cm' | 'm' | 'cm²' | 'm²'
+         * - answer: exact integer answer
+         * - category: 'perimeter' | 'area' | 'convert'
+         * - visualMode: 'perimeter' | 'area' | 'both'
+         * - showTopLabel, showRightLabel, showCenterBadge, showFenceBadge
+         * - promptHTML: rich colored question text
+         * - hints: array of 1 or 2 progressive hints
+         * - solutionText: clear step-by-step explanation shown after answering
+         */
+        function createMathQuestion(subType) {
+            const unit = Math.random() < 0.65 ? 'cm' : 'm';
+            const sqUnit = unit + '²';
+
+            // Helper to generate nice non-square rectangle dimensions
+            function makeRect(maxW = 12, maxH = 9) {
+                const h = randInt(2, maxH);
+                const w = randInt(h + 2, Math.max(h + 3, maxW));
+                return { w, h };
+            }
+
+            // -------- LEVEL 1: PERIMETER --------
+            if (subType === 'L1_SQ_PERIM') {
+                const s = randInt(3, 14);
+                const p = 4 * s;
+                return {
+                    shape: 'square', w: s, h: s, unit, answerUnit: unit, answer: p,
+                    category: 'perimeter', visualMode: 'perimeter',
+                    topLabel: `${s} ${unit}`, rightLabel: `${s} ${unit}`,
+                    centerBadge: null, fenceBadge: `Perimeter = ?`,
+                    pillText: '🚧 Find Perimeter', pillColor: 'orange',
+                    promptHTML: `A <b>square</b> Pokémon arena has sides of <b class="text-blue-600">${s} ${unit}</b>. What is its <b class="text-orange-600">perimeter</b>?`,
+                    hints: [
+                        `Perimeter is the total distance around all 4 equal sides of the square: <b>4 × ${s}</b> (or ${s} + ${s} + ${s} + ${s}).`
+                    ],
+                    solutionText: `Perimeter of a square = 4 × side = 4 × ${s} = <b>${p} ${unit}</b>.`
+                };
+            }
+
+            if (subType === 'L1_RECT_PERIM') {
+                const { w, h } = makeRect(13, 9);
+                const p = 2 * (w + h);
+                return {
+                    shape: 'rectangle', w, h, unit, answerUnit: unit, answer: p,
+                    category: 'perimeter', visualMode: 'perimeter',
+                    topLabel: `${w} ${unit}`, rightLabel: `${h} ${unit}`,
+                    centerBadge: null, fenceBadge: `Perimeter = ?`,
+                    pillText: '🚧 Find Perimeter', pillColor: 'orange',
+                    promptHTML: `A <b>rectangular</b> Pokémon field is <b class="text-blue-600">${w} ${unit}</b> long and <b class="text-blue-600">${h} ${unit}</b> wide. What is its <b class="text-orange-600">perimeter</b>?`,
+                    hints: [
+                        `Add all 4 sides around the fence: <b>${w} + ${h} + ${w} + ${h}</b>, or use <b>2 × (${w} + ${h})</b>.`
+                    ],
+                    solutionText: `Perimeter = 2 × (${w} + ${h}) = 2 × ${w + h} = <b>${p} ${unit}</b>.`
+                };
+            }
+
+            if (subType === 'L1_SQ_SIDE_FROM_PERIM') {
+                const s = randInt(3, 14);
+                const p = 4 * s;
+                return {
+                    shape: 'square', w: s, h: s, unit, answerUnit: unit, answer: s,
+                    category: 'perimeter', visualMode: 'perimeter',
+                    topLabel: `? ${unit}`, rightLabel: `? ${unit}`,
+                    centerBadge: null, fenceBadge: `Perimeter = ${p} ${unit}`,
+                    pillText: '🔍 Missing Side (Perimeter)', pillColor: 'orange',
+                    promptHTML: `A <b>square</b> training ring has a <b class="text-orange-600">perimeter of ${p} ${unit}</b>. What is the <b class="text-blue-600">length of one side</b>?`,
+                    hints: [
+                        `A square has 4 equal sides! Divide the perimeter by 4: <b>${p} ÷ 4</b>.`
+                    ],
+                    solutionText: `Side of a square = Perimeter ÷ 4 = ${p} ÷ 4 = <b>${s} ${unit}</b>.`
+                };
+            }
+
+            if (subType === 'L1_RECT_SIDE_FROM_PERIM') {
+                const { w, h } = makeRect(13, 9);
+                const p = 2 * (w + h);
+                const askLength = Math.random() < 0.5;
+                if (askLength) {
+                    return {
+                        shape: 'rectangle', w, h, unit, answerUnit: unit, answer: w,
+                        category: 'perimeter', visualMode: 'perimeter',
+                        topLabel: `? ${unit}`, rightLabel: `${h} ${unit}`,
+                        centerBadge: null, fenceBadge: `Perimeter = ${p} ${unit}`,
+                        pillText: '🔍 Missing Length (Perimeter)', pillColor: 'orange',
+                        promptHTML: `A <b>rectangle</b> has a <b class="text-orange-600">perimeter of ${p} ${unit}</b> and a width of <b class="text-blue-600">${h} ${unit}</b>. Find its <b class="text-blue-600">length</b>!`,
+                        hints: [
+                            `Step 1: Half of the perimeter is Length + Width = <b>${p} ÷ 2 = ${w + h} ${unit}</b>.`,
+                            `Step 2: Subtract the width: <b>${w + h} − ${h}</b> = ?`
+                        ],
+                        solutionText: `Length + Width = ${p} ÷ 2 = ${w + h} ${unit}. So Length = ${w + h} − ${h} = <b>${w} ${unit}</b>.`
+                    };
+                } else {
+                    return {
+                        shape: 'rectangle', w, h, unit, answerUnit: unit, answer: h,
+                        category: 'perimeter', visualMode: 'perimeter',
+                        topLabel: `${w} ${unit}`, rightLabel: `? ${unit}`,
+                        centerBadge: null, fenceBadge: `Perimeter = ${p} ${unit}`,
+                        pillText: '🔍 Missing Width (Perimeter)', pillColor: 'orange',
+                        promptHTML: `A <b>rectangle</b> has a <b class="text-orange-600">perimeter of ${p} ${unit}</b> and a length of <b class="text-blue-600">${w} ${unit}</b>. Find its <b class="text-blue-600">width</b>!`,
+                        hints: [
+                            `Step 1: Half of the perimeter is Length + Width = <b>${p} ÷ 2 = ${w + h} ${unit}</b>.`,
+                            `Step 2: Subtract the length: <b>${w + h} − ${w}</b> = ?`
+                        ],
+                        solutionText: `Length + Width = ${p} ÷ 2 = ${w + h} ${unit}. So Width = ${w + h} − ${w} = <b>${h} ${unit}</b>.`
+                    };
+                }
+            }
+
+            // -------- LEVEL 2: AREA --------
+            if (subType === 'L2_SQ_AREA') {
+                const s = randInt(2, 11);
+                const a = s * s;
+                return {
+                    shape: 'square', w: s, h: s, unit, answerUnit: sqUnit, answer: a,
+                    category: 'area', visualMode: 'area',
+                    topLabel: `${s} ${unit}`, rightLabel: `${s} ${unit}`,
+                    centerBadge: `Area = ?`, fenceBadge: null,
+                    pillText: '🌱 Find Area', pillColor: 'emerald',
+                    promptHTML: `A <b>square</b> water pool has sides of <b class="text-blue-600">${s} ${unit}</b>. What is its <b class="text-emerald-600">area</b>?`,
+                    hints: [
+                        `Area counts the square tiles inside! Multiply side × side: <b>${s} × ${s}</b>.`
+                    ],
+                    solutionText: `Area of a square = side × side = ${s} × ${s} = <b>${a} ${sqUnit}</b>.`
+                };
+            }
+
+            if (subType === 'L2_RECT_AREA') {
+                const { w, h } = makeRect(11, 8);
+                const a = w * h;
+                return {
+                    shape: 'rectangle', w, h, unit, answerUnit: sqUnit, answer: a,
+                    category: 'area', visualMode: 'area',
+                    topLabel: `${w} ${unit}`, rightLabel: `${h} ${unit}`,
+                    centerBadge: `Area = ?`, fenceBadge: null,
+                    pillText: '🌱 Find Area', pillColor: 'emerald',
+                    promptHTML: `A <b>rectangular</b> berry garden is <b class="text-blue-600">${w} ${unit}</b> long and <b class="text-blue-600">${h} ${unit}</b> wide. What is its <b class="text-emerald-600">area</b>?`,
+                    hints: [
+                        `Area is the space inside! Multiply Length × Width: <b>${w} × ${h}</b>.`
+                    ],
+                    solutionText: `Area of a rectangle = length × width = ${w} × ${h} = <b>${a} ${sqUnit}</b>.`
+                };
+            }
+
+            if (subType === 'L2_SQ_SIDE_FROM_AREA') {
+                const s = randInt(2, 11);
+                const a = s * s;
+                return {
+                    shape: 'square', w: s, h: s, unit, answerUnit: unit, answer: s,
+                    category: 'area', visualMode: 'area',
+                    topLabel: `? ${unit}`, rightLabel: `? ${unit}`,
+                    centerBadge: `Area = ${a} ${sqUnit}`, fenceBadge: null,
+                    pillText: '🔍 Missing Side (Area)', pillColor: 'emerald',
+                    promptHTML: `A <b>square</b> Pokémon mat has an <b class="text-emerald-600">area of ${a} ${sqUnit}</b>. What is the <b class="text-blue-600">length of one side</b>?`,
+                    hints: [
+                        `For a square, both sides are equal! Think: what number multiplied by itself equals <b>${a}</b>? ( <b>? × ? = ${a}</b> )`
+                    ],
+                    solutionText: `Since ${s} × ${s} = ${a}, each side of the square is <b>${s} ${unit}</b>.`
+                };
+            }
+
+            if (subType === 'L2_RECT_SIDE_FROM_AREA') {
+                const { w, h } = makeRect(12, 8);
+                const a = w * h;
+                const askLength = Math.random() < 0.5;
+                if (askLength) {
+                    return {
+                        shape: 'rectangle', w, h, unit, answerUnit: unit, answer: w,
+                        category: 'area', visualMode: 'area',
+                        topLabel: `? ${unit}`, rightLabel: `${h} ${unit}`,
+                        centerBadge: `Area = ${a} ${sqUnit}`, fenceBadge: null,
+                        pillText: '🔍 Missing Length (Area)', pillColor: 'emerald',
+                        promptHTML: `A <b>rectangle</b> has an <b class="text-emerald-600">area of ${a} ${sqUnit}</b> and a width of <b class="text-blue-600">${h} ${unit}</b>. What is its <b class="text-blue-600">length</b>?`,
+                        hints: [
+                            `Divide the Area by the known width: <b>${a} ÷ ${h}</b>.`
+                        ],
+                        solutionText: `Length = Area ÷ Width = ${a} ÷ ${h} = <b>${w} ${unit}</b>.`
+                    };
+                } else {
+                    return {
+                        shape: 'rectangle', w, h, unit, answerUnit: unit, answer: h,
+                        category: 'area', visualMode: 'area',
+                        topLabel: `${w} ${unit}`, rightLabel: `? ${unit}`,
+                        centerBadge: `Area = ${a} ${sqUnit}`, fenceBadge: null,
+                        pillText: '🔍 Missing Width (Area)', pillColor: 'emerald',
+                        promptHTML: `A <b>rectangle</b> has an <b class="text-emerald-600">area of ${a} ${sqUnit}</b> and a length of <b class="text-blue-600">${w} ${unit}</b>. What is its <b class="text-blue-600">width</b>?`,
+                        hints: [
+                            `Divide the Area by the known length: <b>${a} ÷ ${w}</b>.`
+                        ],
+                        solutionText: `Width = Area ÷ Length = ${a} ÷ ${w} = <b>${h} ${unit}</b>.`
+                    };
+                }
+            }
+
+            // -------- LEVEL 4: PERIMETER <-> AREA CONVERSION --------
+            if (subType === 'L4_SQ_P_TO_A') {
+                const s = randInt(2, 11);
+                const p = 4 * s;
+                const a = s * s;
+                return {
+                    shape: 'square', w: s, h: s, unit, answerUnit: sqUnit, answer: a,
+                    category: 'convert', visualMode: 'both',
+                    topLabel: `? ${unit}`, rightLabel: `? ${unit}`,
+                    centerBadge: `Area = ?`, fenceBadge: `Perimeter = ${p} ${unit}`,
+                    pillText: '👑 Perimeter → Area', pillColor: 'purple',
+                    promptHTML: `A <b>square</b> stadium has a <b class="text-orange-600">perimeter of ${p} ${unit}</b>. What is its <b class="text-emerald-600">area</b>?`,
+                    hints: [
+                        `Step 1: Find the square's side first → Side = ${p} ÷ 4 = <b>${s} ${unit}</b>.`,
+                        `Step 2: Now find the Area → Area = ${s} × ${s} = ?`
+                    ],
+                    solutionText: `Step 1: Side = ${p} ÷ 4 = ${s} ${unit}.<br>Step 2: Area = ${s} × ${s} = <b>${a} ${sqUnit}</b>.`
+                };
+            }
+
+            if (subType === 'L4_SQ_A_TO_P') {
+                const s = randInt(2, 11);
+                const p = 4 * s;
+                const a = s * s;
+                return {
+                    shape: 'square', w: s, h: s, unit, answerUnit: unit, answer: p,
+                    category: 'convert', visualMode: 'both',
+                    topLabel: `? ${unit}`, rightLabel: `? ${unit}`,
+                    centerBadge: `Area = ${a} ${sqUnit}`, fenceBadge: `Perimeter = ?`,
+                    pillText: '👑 Area → Perimeter', pillColor: 'purple',
+                    promptHTML: `A <b>square</b> stadium has an <b class="text-emerald-600">area of ${a} ${sqUnit}</b>. What is its <b class="text-orange-600">perimeter</b>?`,
+                    hints: [
+                        `Step 1: Find the side length → What ? × ? = ${a}? Side = <b>${s} ${unit}</b>.`,
+                        `Step 2: Now find the Perimeter → Perimeter = 4 × ${s} = ?`
+                    ],
+                    solutionText: `Step 1: Since ${s} × ${s} = ${a}, Side = ${s} ${unit}.<br>Step 2: Perimeter = 4 × ${s} = <b>${p} ${unit}</b>.`
+                };
+            }
+
+            if (subType === 'L4_RECT_P_TO_A') {
+                const { w, h } = makeRect(11, 8);
+                const p = 2 * (w + h);
+                const a = w * h;
+                const giveWidth = Math.random() < 0.5;
+                if (giveWidth) {
+                    return {
+                        shape: 'rectangle', w, h, unit, answerUnit: sqUnit, answer: a,
+                        category: 'convert', visualMode: 'both',
+                        topLabel: `? ${unit}`, rightLabel: `${h} ${unit}`,
+                        centerBadge: `Area = ?`, fenceBadge: `Perimeter = ${p} ${unit}`,
+                        pillText: '👑 Perimeter → Area', pillColor: 'purple',
+                        promptHTML: `A <b>rectangular</b> gym has a <b class="text-orange-600">perimeter of ${p} ${unit}</b> and a width of <b class="text-blue-600">${h} ${unit}</b>. What is its <b class="text-emerald-600">area</b>?`,
+                        hints: [
+                            `Step 1: Find the missing length → (${p} ÷ 2) − ${h} = ${w + h} − ${h} = <b>${w} ${unit}</b>.`,
+                            `Step 2: Now find the Area → Length × Width = <b>${w} × ${h}</b> = ?`
+                        ],
+                        solutionText: `Step 1: Length = (${p} ÷ 2) − ${h} = ${w} ${unit}.<br>Step 2: Area = ${w} × ${h} = <b>${a} ${sqUnit}</b>.`
+                    };
+                } else {
+                    return {
+                        shape: 'rectangle', w, h, unit, answerUnit: sqUnit, answer: a,
+                        category: 'convert', visualMode: 'both',
+                        topLabel: `${w} ${unit}`, rightLabel: `? ${unit}`,
+                        centerBadge: `Area = ?`, fenceBadge: `Perimeter = ${p} ${unit}`,
+                        pillText: '👑 Perimeter → Area', pillColor: 'purple',
+                        promptHTML: `A <b>rectangular</b> gym has a <b class="text-orange-600">perimeter of ${p} ${unit}</b> and a length of <b class="text-blue-600">${w} ${unit}</b>. What is its <b class="text-emerald-600">area</b>?`,
+                        hints: [
+                            `Step 1: Find the missing width → (${p} ÷ 2) − ${w} = ${w + h} − ${w} = <b>${h} ${unit}</b>.`,
+                            `Step 2: Now find the Area → Length × Width = <b>${w} × ${h}</b> = ?`
+                        ],
+                        solutionText: `Step 1: Width = (${p} ÷ 2) − ${w} = ${h} ${unit}.<br>Step 2: Area = ${w} × ${h} = <b>${a} ${sqUnit}</b>.`
+                    };
+                }
+            }
+
+            // Default: L4_RECT_A_TO_P
+            const { w, h } = makeRect(11, 8);
+            const p = 2 * (w + h);
+            const a = w * h;
+            const giveLength = Math.random() < 0.5;
+            if (giveLength) {
+                return {
+                    shape: 'rectangle', w, h, unit, answerUnit: unit, answer: p,
+                    category: 'convert', visualMode: 'both',
+                    topLabel: `${w} ${unit}`, rightLabel: `? ${unit}`,
+                    centerBadge: `Area = ${a} ${sqUnit}`, fenceBadge: `Perimeter = ?`,
+                    pillText: '👑 Area → Perimeter', pillColor: 'purple',
+                    promptHTML: `A <b>rectangular</b> gym has an <b class="text-emerald-600">area of ${a} ${sqUnit}</b> and a length of <b class="text-blue-600">${w} ${unit}</b>. What is its <b class="text-orange-600">perimeter</b>?`,
+                    hints: [
+                        `Step 1: Find the missing width → ${a} ÷ ${w} = <b>${h} ${unit}</b>.`,
+                        `Step 2: Now find the Perimeter → 2 × (${w} + ${h}) = ?`
+                    ],
+                    solutionText: `Step 1: Width = ${a} ÷ ${w} = ${h} ${unit}.<br>Step 2: Perimeter = 2 × (${w} + ${h}) = <b>${p} ${unit}</b>.`
+                };
+            } else {
+                return {
+                    shape: 'rectangle', w, h, unit, answerUnit: unit, answer: p,
+                    category: 'convert', visualMode: 'both',
+                    topLabel: `? ${unit}`, rightLabel: `${h} ${unit}`,
+                    centerBadge: `Area = ${a} ${sqUnit}`, fenceBadge: `Perimeter = ?`,
+                    pillText: '👑 Area → Perimeter', pillColor: 'purple',
+                    promptHTML: `A <b>rectangular</b> gym has an <b class="text-emerald-600">area of ${a} ${sqUnit}</b> and a width of <b class="text-blue-600">${h} ${unit}</b>. What is its <b class="text-orange-600">perimeter</b>?`,
+                    hints: [
+                        `Step 1: Find the missing length → ${a} ÷ ${h} = <b>${w} ${unit}</b>.`,
+                        `Step 2: Now find the Perimeter → 2 × (${w} + ${h}) = ?`
+                    ],
+                    solutionText: `Step 1: Length = ${a} ÷ ${h} = ${w} ${unit}.<br>Step 2: Perimeter = 2 × (${w} + ${h}) = <b>${p} ${unit}</b>.`
+                };
+            }
+        }
+
+        /**
+         * Builds a balanced 6-question round for the chosen Level (1 to 4).
+         */
+        function generateRoundQuestions(levelId) {
+            let subTypes = [];
+            if (levelId === 1) {
+                // Mix of Calculate Perimeter & Reverse Perimeter (Square + Rectangle)
+                subTypes = shuffleArray([
+                    'L1_SQ_PERIM',
+                    'L1_RECT_PERIM',
+                    'L1_RECT_PERIM',
+                    'L1_SQ_SIDE_FROM_PERIM',
+                    'L1_RECT_SIDE_FROM_PERIM',
+                    Math.random() < 0.5 ? 'L1_SQ_SIDE_FROM_PERIM' : 'L1_RECT_SIDE_FROM_PERIM'
+                ]);
+            } else if (levelId === 2) {
+                // Mix of Calculate Area & Reverse Area (Square + Rectangle)
+                subTypes = shuffleArray([
+                    'L2_SQ_AREA',
+                    'L2_RECT_AREA',
+                    'L2_RECT_AREA',
+                    'L2_SQ_SIDE_FROM_AREA',
+                    'L2_RECT_SIDE_FROM_AREA',
+                    Math.random() < 0.5 ? 'L2_SQ_SIDE_FROM_AREA' : 'L2_RECT_SIDE_FROM_AREA'
+                ]);
+            } else if (levelId === 3) {
+                // Balanced Mix of Level 1 and Level 2
+                const l1Pool = shuffleArray(['L1_SQ_PERIM', 'L1_RECT_PERIM', 'L1_SQ_SIDE_FROM_PERIM', 'L1_RECT_SIDE_FROM_PERIM']);
+                const l2Pool = shuffleArray(['L2_SQ_AREA', 'L2_RECT_AREA', 'L2_SQ_SIDE_FROM_AREA', 'L2_RECT_SIDE_FROM_AREA']);
+                subTypes = shuffleArray([l1Pool[0], l1Pool[1], l1Pool[2], l2Pool[0], l2Pool[1], l2Pool[2]]);
+            } else {
+                // Level 4: Perimeter <-> Area for Square & Rectangle
+                const extras = shuffleArray(['L4_SQ_P_TO_A', 'L4_SQ_A_TO_P', 'L4_RECT_P_TO_A', 'L4_RECT_A_TO_P']);
+                subTypes = shuffleArray([
+                    'L4_SQ_P_TO_A',
+                    'L4_SQ_A_TO_P',
+                    'L4_RECT_P_TO_A',
+                    'L4_RECT_A_TO_P',
+                    extras[0],
+                    extras[1]
+                ]);
+            }
+
+            const levelConf = LEVEL_CONFIG.find(l => l.id === levelId);
+            const pokes = levelConf.pokemonIds;
+
+            return subTypes.map((st, idx) => {
+                const q = createMathQuestion(st);
+                q.pokemonId = pokes[idx % pokes.length];
+                return q;
+            });
+        }
+
+        /* =========================================================
+           5. INTERACTIVE SVG GEOMETRY DIAGRAM RENDERER
+           ========================================================= */
+        function renderShapeSVG(q, revealGrid = false) {
+            const svg = document.getElementById('shape-svg');
+            const viewW = 380;
+            const viewH = 215;
+
+            // Compute proportional drawing box inside safe padding
+            const maxDrawW = 205;
+            const maxDrawH = 115;
+            let drawW, drawH;
+
+            if (q.shape === 'square') {
+                drawW = 112;
+                drawH = 112;
+            } else {
+                const ratio = q.w / q.h;
+                if (ratio >= maxDrawW / maxDrawH) {
+                    drawW = maxDrawW;
+                    drawH = Math.max(66, Math.round(maxDrawW / ratio));
+                } else {
+                    drawH = maxDrawH;
+                    drawW = Math.min(maxDrawW, Math.max(125, Math.round(maxDrawH * ratio)));
+                }
+            }
+
+            const x = Math.round((viewW - drawW) / 2) - 10; // shift slightly left so right-side label has plenty of room
+            const y = Math.round((viewH - drawH) / 2) + 8;
+
+            // Visual styling based on Perimeter vs Area vs Both
+            const isPerim = q.visualMode === 'perimeter';
+            const isArea = q.visualMode === 'area';
+            const isBoth = q.visualMode === 'both';
+
+            const fillColor = isPerim ? '#FFF7ED' : (isArea ? '#D1FAE5' : '#F3E8FF');
+            const strokeColor = isPerim ? '#EA580C' : (isArea ? '#059669' : '#7C3AED');
+
+            let content = '';
+
+            // 1. Optional Fence Banner above/below shape for Perimeter questions
+            if (q.fenceBadge) {
+                const badgeW = 166;
+                const bx = x + drawW / 2 - badgeW / 2;
+                const by = y + drawH + 14;
+                content += `
+                    <rect x="${bx}" y="${by}" width="${badgeW}" height="26" rx="13" fill="#FFEDD5" stroke="#F97316" stroke-width="2"/>
+                    <text x="${x + drawW / 2}" y="${by + 17}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="13" font-weight="700" fill="#C2410C">
+                        🚧 ${q.fenceBadge}
+                    </text>
+                `;
+            }
+
+            // 2. Main Shape Fill
+            content += `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" rx="4" fill="${fillColor}" />`;
+
+            // 3. Draw Unit Grid Squares inside when showing Area (or on Hint) and dimensions are reasonable (<=12)
+            const showGrid = (isArea || revealGrid || (isBoth && q.centerBadge && !q.centerBadge.includes('?'))) && q.w <= 12 && q.h <= 12;
+            if (showGrid) {
+                const gridStroke = isArea ? '#6EE7B7' : '#DDD6FE';
+                const stepX = drawW / q.w;
+                const stepY = drawH / q.h;
+                for (let i = 1; i < q.w; i++) {
+                    const gx = (x + i * stepX).toFixed(1);
+                    content += `<line x1="${gx}" y1="${y}" x2="${gx}" y2="${y + drawH}" stroke="${gridStroke}" stroke-width="1.4" />`;
+                }
+                for (let j = 1; j < q.h; j++) {
+                    const gy = (y + j * stepY).toFixed(1);
+                    content += `<line x1="${x}" y1="${gy}" x2="${x + drawW}" y2="${gy}" stroke="${gridStroke}" stroke-width="1.4" />`;
+                }
+            }
+
+            // 4. Outer Border (Animated glowing fence for Perimeter / Both!)
+            if (isPerim || isBoth) {
+                content += `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" rx="4" fill="none" stroke="#FDBA74" stroke-width="6" opacity="0.6"/>`;
+                content += `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" rx="4" fill="none" stroke="#EA580C" stroke-width="4" class="perimeter-dash"/>`;
+            } else {
+                content += `<rect x="${x}" y="${y}" width="${drawW}" height="${drawH}" rx="4" fill="none" stroke="${strokeColor}" stroke-width="3.5"/>`;
+            }
+
+            // 5. Equal-side tick marks for Squares (great geometry habit!)
+            if (q.shape === 'square') {
+                const tickCol = '#475569';
+                // Top, Bottom, Left, Right small tick marks
+                content += `
+                    <line x1="${x + drawW/2}" y1="${y - 5}" x2="${x + drawW/2}" y2="${y + 5}" stroke="${tickCol}" stroke-width="2.2"/>
+                    <line x1="${x + drawW/2}" y1="${y + drawH - 5}" x2="${x + drawW/2}" y2="${y + drawH + 5}" stroke="${tickCol}" stroke-width="2.2"/>
+                    <line x1="${x - 5}" y1="${y + drawH/2}" x2="${x + 5}" y2="${y + drawH/2}" stroke="${tickCol}" stroke-width="2.2"/>
+                    <line x1="${x + drawW - 5}" y1="${y + drawH/2}" x2="${x + drawW + 5}" y2="${y + drawH/2}" stroke="${tickCol}" stroke-width="2.2"/>
+                `;
+            }
+
+            // 6. Right-angle corner marker (bottom-left)
+            content += `<path d="M ${x} ${y + drawH - 12} L ${x + 12} ${y + drawH - 12} L ${x + 12} ${y + drawH}" fill="none" stroke="#64748B" stroke-width="1.8"/>`;
+
+            // 7. Center Badge (Area label inside the shape)
+            if (q.centerBadge) {
+                const pillW = Math.max(114, q.centerBadge.length * 9.5);
+                const px = x + drawW / 2 - pillW / 2;
+                const py = y + drawH / 2 - 15;
+                content += `
+                    <rect x="${px}" y="${py}" width="${pillW}" height="30" rx="15" fill="rgba(255,255,255,0.92)" stroke="#10B981" stroke-width="2.2"/>
+                    <text x="${x + drawW / 2}" y="${py + 20}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700" fill="#047857">
+                        ${q.centerBadge}
+                    </text>
+                `;
+            }
+
+            // 8. Top Side Dimension Pill
+            const topIsUnknown = q.topLabel.includes('?');
+            const topPillW = topIsUnknown ? 66 : 74;
+            content += `
+                <rect x="${x + drawW/2 - topPillW/2}" y="${y - 34}" width="${topPillW}" height="24" rx="12"
+                      fill="${topIsUnknown ? '#FEF08A' : '#DBEAFE'}" stroke="${topIsUnknown ? '#CA8A04' : '#3B82F6'}" stroke-width="2"/>
+                <text x="${x + drawW/2}" y="${y - 17}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700"
+                      fill="${topIsUnknown ? '#854D0E' : '#1D4ED8'}">
+                    ${q.topLabel}
+                </text>
+            `;
+
+            // 9. Right Side Dimension Pill
+            const rightIsUnknown = q.rightLabel.includes('?');
+            const rightPillW = rightIsUnknown ? 66 : 74;
+            content += `
+                <rect x="${x + drawW + 12}" y="${y + drawH/2 - 12}" width="${rightPillW}" height="24" rx="12"
+                      fill="${rightIsUnknown ? '#FEF08A' : '#DBEAFE'}" stroke="${rightIsUnknown ? '#CA8A04' : '#3B82F6'}" stroke-width="2"/>
+                <text x="${x + drawW + 12 + rightPillW/2}" y="${y + drawH/2 + 5}" text-anchor="middle" font-family="Fredoka, sans-serif" font-size="14" font-weight="700"
+                      fill="${rightIsUnknown ? '#854D0E' : '#1D4ED8'}">
+                    ${q.rightLabel}
+                </text>
+            `;
+
+            svg.innerHTML = content;
+        }
+
+        /* =========================================================
+           6. GAME SESSION CONTROLLER
+           ========================================================= */
+        let session = {
+            levelId: 1,
+            questions: [],
+            currentIndex: 0,
+            results: [], // 'caught' | 'missed' | null
+            caughtThisRound: [],
+            score: 0,
+            streak: 0,
+            maxStreak: 0,
+            attemptsOnCurrent: 0,
+            hintStep: 0,
+            locked: false
+        };
+
+        function switchView(viewName) {
+            ['view-home', 'view-game', 'view-summary'].forEach(id => {
+                document.getElementById(id).classList.toggle('hidden', id !== viewName);
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function updateNavStats() {
+            document.getElementById('nav-caught-count').textContent = `${trainerState.caught.length}/24`;
+            document.getElementById('home-badges-count').textContent = `${trainerState.badges.length} / 4`;
+            const totalStars = Object.values(trainerState.levelStars).reduce((a, b) => a + b, 0);
+            document.getElementById('home-stars-count').textContent = `${totalStars} / 12`;
+            document.getElementById('home-best-streak').textContent = trainerState.bestStreak;
+        }
+
+        function renderHome() {
+            updateNavStats();
+            document.getElementById('home-mascot').innerHTML = getPokemonSVG('pikachu');
+
+            const grid = document.getElementById('level-grid');
+            grid.innerHTML = LEVEL_CONFIG.map(lvl => {
+                const stars = trainerState.levelStars[lvl.id] || 0;
+                const caughtInLvl = lvl.pokemonIds.filter(p => trainerState.caught.includes(p)).length;
+                const hasBadge = trainerState.badges.includes(lvl.id);
+                const bossId = lvl.pokemonIds[lvl.pokemonIds.length - 1];
+
+                return `
+                    <div class="level-card ${lvl.cardBg} rounded-3xl p-5 border-3 shadow-md flex flex-col justify-between gap-4 relative overflow-hidden">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="space-y-1.5">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="font-display font-bold text-xs uppercase tracking-wider px-3 py-1 rounded-full bg-white/90 text-slate-800 shadow-sm">
+                                        Level ${lvl.id}
+                                    </span>
+                                    ${hasBadge ? `<span class="text-xs font-black px-2.5 py-0.5 rounded-full bg-yellow-300 text-amber-950 shadow-sm">${lvl.badgeIcon} ${lvl.badgeName}</span>` : ''}
+                                </div>
+                                <h4 class="font-display text-2xl font-bold text-slate-900">
+                                    ${lvl.name}
+                                </h4>
+                                <p class="text-xs sm:text-sm font-bold text-slate-600 leading-snug">
+                                    ${lvl.shortDesc}
+                                </p>
+                            </div>
+                            <div class="w-18 h-18 sm:w-20 sm:h-20 flex-shrink-0 bg-white/70 rounded-2xl p-1.5 border-2 border-white shadow-inner">
+                                ${getPokemonSVG(bossId)}
+                            </div>
+                        </div>
+
+                        <!-- Skill Tags -->
+                        <div class="flex flex-wrap gap-1.5">
+                            ${lvl.skills.map(s => `<span class="text-[11px] font-extrabold bg-white/80 text-slate-700 px-2.5 py-1 rounded-xl border border-black/5">✓ ${s}</span>`).join('')}
+                        </div>
+
+                        <!-- Footer: Stars + Pokémon Progress + Play Button -->
+                        <div class="flex items-center justify-between gap-3 pt-1">
+                            <div class="space-y-0.5">
+                                <div class="text-lg tracking-wider" title="Best Stars">
+                                    ${[1, 2, 3].map(n => n <= stars ? '⭐' : '<span class="opacity-25">⭐</span>').join('')}
+                                </div>
+                                <div class="text-[11px] font-extrabold text-slate-500">
+                                    Pokémon: ${caughtInLvl}/6
+                                </div>
+                            </div>
+                            <button onclick="startLevel(${lvl.id})" class="btn-game bg-gradient-to-r ${lvl.themeGrad} text-white font-display font-bold text-base px-5 py-2.5 rounded-2xl border-2 border-black/20 flex items-center gap-1.5">
+                                <span>Play</span> <span>▶</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function goHome() {
+            playSound('click');
+            renderHome();
+            switchView('view-home');
+        }
+
+        function startLevel(levelId) {
+            playSound('click');
+            const lvl = LEVEL_CONFIG.find(l => l.id === levelId);
+            session = {
+                levelId,
+                questions: generateRoundQuestions(levelId),
+                currentIndex: 0,
+                results: Array(6).fill(null),
+                caughtThisRound: [],
+                score: 0,
+                streak: 0,
+                maxStreak: 0,
+                attemptsOnCurrent: 0,
+                hintStep: 0,
+                locked: false
+            };
+
+            // Update HUD Theme
+            const badge = document.getElementById('hud-level-badge');
+            badge.textContent = `Level ${lvl.id}`;
+            badge.className = `text-[11px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full ${lvl.pillClass}`;
+            document.getElementById('hud-level-title').textContent = lvl.name;
+
+            const stage = document.getElementById('battle-stage');
+            stage.className = `relative flex-1 rounded-3xl p-4 sm:p-5 border-4 border-white shadow-xl overflow-hidden flex flex-col justify-between min-h-[260px] sm:min-h-[310px] bg-gradient-to-b ${lvl.stageBg}`;
+
+            switchView('view-game');
+            loadCurrentQuestion();
+        }
+
+        function renderProgressBalls() {
+            const wrap = document.getElementById('hud-progress-balls');
+            wrap.innerHTML = session.results.map((res, idx) => {
+                const isCurrent = idx === session.currentIndex;
+                if (res === 'caught') {
+                    return `<div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-red-500 border-2 border-slate-800 flex items-center justify-center shadow-sm" title="Caught!">
+                        <div class="w-2.5 h-2.5 rounded-full bg-white border border-slate-800"></div>
+                    </div>`;
+                }
+                if (res === 'missed') {
+                    return `<div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-slate-300 border-2 border-slate-500 flex items-center justify-center text-[10px] font-black text-slate-600" title="Learned!">✓</div>`;
+                }
+                return `<div class="w-6 h-6 sm:w-7 sm:h-7 rounded-full ${isCurrent ? 'bg-yellow-300 border-2 border-amber-600 scale-110 ring-2 ring-yellow-200' : 'bg-slate-100 border-2 border-slate-300'} flex items-center justify-center text-[11px] font-extrabold text-slate-600 transition-all">
+                    ${idx + 1}
+                </div>`;
+            }).join('');
+        }
+
+        function loadCurrentQuestion() {
+            const q = session.questions[session.currentIndex];
+            const poke = POKEMON_DATA[q.pokemonId];
+            session.attemptsOnCurrent = 0;
+            session.hintStep = 0;
+            session.locked = false;
+
+            // Update HUD
+            document.getElementById('hud-streak').textContent = session.streak;
+            document.getElementById('hud-score').textContent = session.score;
+            renderProgressBalls();
+
+            // Update Wild Pokémon Stage
+            document.getElementById('poke-name').textContent = poke.name;
+            const tagEl = document.getElementById('poke-tag');
+            tagEl.textContent = poke.boss ? '⭐ Boss' : poke.type;
+            tagEl.className = poke.boss
+                ? 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-purple-200 text-purple-900'
+                : 'text-[10px] font-black uppercase px-2 py-0.5 rounded-full bg-yellow-200 text-amber-900';
+            document.getElementById('poke-q-num').textContent = `Battle ${session.currentIndex + 1} / ${session.questions.length}`;
+            document.getElementById('poke-hp-bar').style.width = '100%';
+
+            const spriteWrap = document.getElementById('pokemon-sprite-wrap');
+            spriteWrap.className = 'relative z-10 w-36 h-36 sm:w-44 sm:h-44 flex items-center justify-center animate-poke-appear';
+            spriteWrap.innerHTML = getPokemonSVG(q.pokemonId);
+            setTimeout(() => {
+                if (!session.locked) {
+                    spriteWrap.classList.remove('animate-poke-appear');
+                    spriteWrap.classList.add('animate-poke-float');
+                }
+            }, 560);
+
+            const catchBall = document.getElementById('catch-pokeball');
+            catchBall.classList.add('hidden');
+            catchBall.classList.remove('flex', 'animate-ball-wobble');
+
+            document.getElementById('trainer-dialogue').textContent =
+                `A wild ${poke.name} appeared! Solve the puzzle to catch it!`;
+
+            // Update Question Card
+            const pill = document.getElementById('q-type-pill');
+            pill.textContent = q.pillText;
+            const pillColors = {
+                orange: 'bg-orange-100 text-orange-800 border-orange-300',
+                emerald: 'bg-emerald-100 text-emerald-800 border-emerald-300',
+                purple: 'bg-purple-100 text-purple-800 border-purple-300'
+            };
+            pill.className = `inline-flex items-center gap-1.5 text-xs font-black uppercase tracking-wide px-3 py-1 rounded-full border ${pillColors[q.pillColor]}`;
+
+            document.getElementById('q-shape-pill').textContent =
+                q.shape === 'square' ? '🟦 Square (4 equal sides)' : '🟩 Rectangle';
+            document.getElementById('q-prompt').innerHTML = q.promptHTML;
+
+            // Render Visual Geometry Diagram
+            renderShapeSVG(q, false);
+
+            // Reset Hint, Feedback, Input
+            document.getElementById('hint-box').classList.add('hidden');
+            document.getElementById('hint-text').innerHTML = '';
+            document.getElementById('btn-hint').disabled = false;
+            document.getElementById('btn-hint').innerHTML = '<span>💡</span> Need a Hint?';
+
+            document.getElementById('feedback-box').classList.add('hidden');
+            document.getElementById('answer-controls').classList.remove('hidden');
+            document.getElementById('next-controls').classList.add('hidden');
+
+            const input = document.getElementById('answer-input');
+            input.value = '';
+            input.disabled = false;
+            document.getElementById('answer-unit').textContent = q.answerUnit;
+
+            // Focus input smoothly on desktop (avoid auto-popping mobile keyboard awkwardly)
+            if (window.innerWidth >= 768) {
+                setTimeout(() => input.focus(), 100);
+            }
+        }
+
+        function showHint() {
+            const q = session.questions[session.currentIndex];
+            if (!q || session.locked) return;
+            playSound('hint');
+
+            session.hintStep = Math.min(session.hintStep + 1, q.hints.length);
+            const hintBox = document.getElementById('hint-box');
+            const hintText = document.getElementById('hint-text');
+
+            hintBox.classList.remove('hidden');
+            hintText.innerHTML = q.hints.slice(0, session.hintStep).map(h => `<div>${h}</div>`).join('');
+
+            // Also reveal helpful grid tiles on the diagram when asking for a hint!
+            renderShapeSVG(q, true);
+
+            const btnHint = document.getElementById('btn-hint');
+            if (session.hintStep < q.hints.length) {
+                btnHint.innerHTML = '<span>💡</span> Show Step 2 Hint';
+            } else {
+                btnHint.disabled = true;
+                btnHint.innerHTML = '<span>💡</span> All Tips Shown';
+            }
+        }
+
+        function spawnSparkles() {
+            const container = document.getElementById('sparkle-container');
+            container.innerHTML = '';
+            const icons = ['⭐', '✨', '🌟', '⚡', '💫'];
+            for (let i = 0; i < 12; i++) {
+                const el = document.createElement('div');
+                el.className = 'sparkle-particle text-2xl';
+                el.textContent = icons[i % icons.length];
+                const angle = (Math.PI * 2 * i) / 12;
+                const dist = 55 + Math.random() * 45;
+                el.style.setProperty('--tx', `${Math.round(Math.cos(angle) * dist)}px`);
+                el.style.setProperty('--ty', `${Math.round(Math.sin(angle) * dist)}px`);
+                container.appendChild(el);
+            }
+        }
+
+        function submitAnswer() {
+            if (session.locked) return;
+
+            const q = session.questions[session.currentIndex];
+            const poke = POKEMON_DATA[q.pokemonId];
+            const input = document.getElementById('answer-input');
+            const rawVal = input.value.trim();
+
+            if (rawVal === '' || isNaN(Number(rawVal))) {
+                playSound('wrong');
+                const wrap = document.getElementById('input-wrapper');
+                wrap.classList.remove('animate-shake');
+                void wrap.offsetWidth;
+                wrap.classList.add('animate-shake');
+                input.focus();
+                return;
+            }
+
+            const userAnswer = Number(rawVal);
+
+            if (userAnswer === q.answer) {
+                // ===== CORRECT ANSWER! CATCH THE POKÉMON! =====
+                session.locked = true;
+                playSound('catch');
+
+                const bonus = session.attemptsOnCurrent === 0 ? (session.hintStep === 0 ? 120 : 100) : 70;
+                session.score += bonus;
+                session.streak += 1;
+                session.maxStreak = Math.max(session.maxStreak, session.streak);
+                if (session.maxStreak > trainerState.bestStreak) {
+                    trainerState.bestStreak = session.maxStreak;
+                }
+
+                session.results[session.currentIndex] = 'caught';
+                session.caughtThisRound.push(q.pokemonId);
+                if (!trainerState.caught.includes(q.pokemonId)) {
+                    trainerState.caught.push(q.pokemonId);
+                }
+                saveState();
+                updateNavStats();
+
+                // Update HUD
+                document.getElementById('hud-score').textContent = session.score;
+                document.getElementById('hud-streak').textContent = session.streak;
+                document.getElementById('poke-hp-bar').style.width = '10%';
+                renderProgressBalls();
+
+                // Animate Pokémon capture into Pokéball!
+                const spriteWrap = document.getElementById('pokemon-sprite-wrap');
+                spriteWrap.classList.remove('animate-poke-float');
+                spriteWrap.classList.add('animate-capture-shrink');
+
+                const catchBall = document.getElementById('catch-pokeball');
+                setTimeout(() => {
+                    catchBall.classList.remove('hidden');
+                    catchBall.classList.add('flex', 'animate-ball-wobble');
+                    spawnSparkles();
+                }, 300);
+
+                document.getElementById('trainer-dialogue').innerHTML =
+                    `<span class="text-emerald-600 font-black">🎉 GOTCHA!</span> ${poke.name} was caught! (+${bonus} pts)`;
+
+                // Show Positive Feedback + Formula Reinforcement
+                const fb = document.getElementById('feedback-box');
+                fb.className = 'rounded-2xl p-3.5 border-2 bg-emerald-50 border-emerald-400 text-emerald-950 space-y-1';
+                document.getElementById('feedback-title').innerHTML = `<span>🎉</span> Awesome! ${q.answer} ${q.answerUnit} is right!`;
+                document.getElementById('feedback-detail').innerHTML = q.solutionText;
+
+                showNextButton();
+            } else {
+                // ===== INCORRECT ANSWER — ENCOURAGING FEEDBACK =====
+                session.attemptsOnCurrent += 1;
+                session.streak = 0;
+                document.getElementById('hud-streak').textContent = 0;
+                playSound('wrong');
+
+                // Shake input & make Pokémon dodge
+                const wrap = document.getElementById('input-wrapper');
+                wrap.classList.remove('animate-shake');
+                void wrap.offsetWidth;
+                wrap.classList.add('animate-shake');
+
+                const spriteWrap = document.getElementById('pokemon-sprite-wrap');
+                spriteWrap.classList.remove('animate-poke-dodge');
+                void spriteWrap.offsetWidth;
+                spriteWrap.classList.add('animate-poke-dodge');
+
+                // Helpful diagnostic message (e.g., check if kid computed Area instead of Perimeter or vice-versa!)
+                let customNudge = "Not quite — check the shape and try again!";
+                const areaVal = q.w * q.h;
+                const perimVal = 2 * (q.w + q.h);
+                if (q.category === 'perimeter' && userAnswer === areaVal && areaVal !== q.answer) {
+                    customNudge = `Oops! You calculated the <b>Area</b> (${q.w} × ${q.h} = ${areaVal}), but this question asks for <b>Perimeter</b> (around the border)!`;
+                } else if (q.category === 'area' && userAnswer === perimVal && perimVal !== q.answer) {
+                    customNudge = `Oops! You calculated the <b>Perimeter</b> (${perimVal}), but this question asks for <b>Area</b> (space inside)!`;
+                } else if (q.shape === 'rectangle' && q.category === 'perimeter' && userAnswer === q.w + q.h) {
+                    customNudge = `Almost! ${q.w} + ${q.h} = ${q.w + q.h} is only HALF the fence. Remember a rectangle has <b>4 sides</b>!`;
+                }
+
+                const fb = document.getElementById('feedback-box');
+                if (session.attemptsOnCurrent < 2) {
+                    fb.className = 'rounded-2xl p-3.5 border-2 bg-rose-50 border-rose-300 text-rose-950 space-y-1';
+                    document.getElementById('feedback-title').innerHTML = `<span>💨</span> Wild ${poke.name} dodged the Pokéball! Try once more!`;
+                    document.getElementById('feedback-detail').innerHTML = customNudge;
+                    document.getElementById('trainer-dialogue').textContent = `Almost! Tap "Need a Hint?" if you want Professor Oak's tip!`;
+                    input.select();
+                } else {
+                    // After 2 misses, teach clearly without frustration and let them move on!
+                    session.locked = true;
+                    session.results[session.currentIndex] = 'missed';
+                    renderProgressBalls();
+                    renderShapeSVG(q, true);
+
+                    fb.className = 'rounded-2xl p-3.5 border-2 bg-sky-50 border-sky-300 text-sky-950 space-y-1';
+                    document.getElementById('feedback-title').innerHTML = `<span>📘</span> Good try! Let's learn this one together:`;
+                    document.getElementById('feedback-detail').innerHTML = q.solutionText;
+                    document.getElementById('trainer-dialogue').textContent = `${poke.name} ran off to train — you'll catch it next time!`;
+                    showNextButton();
+                }
+            }
+        }
+
+        function showNextButton() {
+            document.getElementById('answer-controls').classList.add('hidden');
+            document.getElementById('next-controls').classList.remove('hidden');
+            const isLast = session.currentIndex >= session.questions.length - 1;
+            document.getElementById('btn-next-q').innerHTML = isLast
+                ? `<span>🏆 See Round Results!</span>`
+                : `<span>Next Wild Pokémon</span> <span>→</span>`;
+        }
+
+        function nextQuestion() {
+            playSound('click');
+            if (session.currentIndex < session.questions.length - 1) {
+                session.currentIndex += 1;
+                loadCurrentQuestion();
+            } else {
+                finishRound();
+            }
+        }
+
+        function finishRound() {
+            playSound('victory');
+            const lvl = LEVEL_CONFIG.find(l => l.id === session.levelId);
+            const caughtCount = session.caughtThisRound.length;
+            const total = session.questions.length;
+
+            // Award 1-3 stars
+            let stars = 0;
+            if (caughtCount >= 6) stars = 3;
+            else if (caughtCount >= 4) stars = 2;
+            else if (caughtCount >= 2) stars = 1;
+
+            if (stars > (trainerState.levelStars[lvl.id] || 0)) {
+                trainerState.levelStars[lvl.id] = stars;
+            }
+            if (caughtCount >= 4 && !trainerState.badges.includes(lvl.id)) {
+                trainerState.badges.push(lvl.id);
+            }
+            saveState();
+            updateNavStats();
+
+            // Populate Summary Screen
+            document.getElementById('summary-badge-icon').textContent = caughtCount >= 4 ? lvl.badgeIcon : '🎒';
+            document.getElementById('summary-title').textContent =
+                caughtCount === total ? `Perfect! ${lvl.name} Mastered!`
+                : caughtCount >= 4 ? `${lvl.badgeName} Earned!`
+                : `Great Practice in ${lvl.name}!`;
+            document.getElementById('summary-subtitle').textContent =
+                caughtCount >= 4
+                    ? `You caught ${caughtCount} out of ${total} Pokémon! Your Perimeter & Area skills are getting super strong!`
+                    : `You caught ${caughtCount} Pokémon! Check the Field Guide and try again to win the ${lvl.badgeName}!`;
+
+            document.getElementById('summary-stars').innerHTML = [1, 2, 3]
+                .map(n => n <= stars ? '<span>⭐</span>' : '<span class="opacity-20">⭐</span>')
+                .join('');
+
+            document.getElementById('summary-caught').textContent = `${caughtCount} / ${total}`;
+            document.getElementById('summary-score').textContent = session.score;
+            document.getElementById('summary-streak').textContent = session.maxStreak;
+
+            const listEl = document.getElementById('summary-pokemon-list');
+            if (session.caughtThisRound.length === 0) {
+                listEl.innerHTML = `<p class="text-sm font-bold text-slate-400">No Pokémon caught this round — give it another try!</p>`;
+            } else {
+                listEl.innerHTML = session.caughtThisRound.map(pid => `
+                    <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-2 w-20 flex flex-col items-center shadow-sm">
+                        <div class="w-12 h-12">${getPokemonSVG(pid)}</div>
+                        <span class="text-[11px] font-extrabold text-slate-700 truncate w-full text-center mt-0.5">${POKEMON_DATA[pid].name}</span>
+                    </div>
+                `).join('');
+            }
+
+            const nextBtn = document.getElementById('btn-summary-next');
+            if (session.levelId < 4) {
+                nextBtn.classList.remove('hidden');
+                nextBtn.textContent = `🚀 Go to Level ${session.levelId + 1} →`;
+            } else {
+                nextBtn.classList.add('hidden');
+            }
+
+            switchView('view-summary');
+        }
+
+        function replayCurrentLevel() {
+            startLevel(session.levelId);
+        }
+
+        function playNextLevel() {
+            if (session.levelId < 4) {
+                startLevel(session.levelId + 1);
+            }
+        }
+
+        /* =========================================================
+           7. ON-SCREEN KEYPAD & KEYBOARD SUPPORT
+           ========================================================= */
+        function toggleKeypad() {
+            playSound('click');
+            const pad = document.getElementById('num-keypad');
+            const btn = document.getElementById('btn-toggle-keypad');
+            const hidden = pad.classList.toggle('hidden');
+            btn.textContent = hidden ? '🔢 Show Number Pad' : '🔢 Hide Number Pad';
+        }
+
+        function keypadPress(key) {
+            if (session.locked) return;
+            playSound('click');
+            const input = document.getElementById('answer-input');
+            if (key === 'clear') {
+                input.value = '';
+            } else if (key === 'back') {
+                input.value = input.value.slice(0, -1);
+            } else if (input.value.length < 5) {
+                input.value += key;
+            }
+        }
+
+        /* =========================================================
+           8. MODALS (FIELD GUIDE & POKÉDEX)
+           ========================================================= */
+        function openModal(id) {
+            playSound('click');
+            document.getElementById(id).classList.remove('hidden');
+        }
+
+        function closeModal(id) {
+            playSound('click');
+            document.getElementById(id).classList.add('hidden');
+            cancelResetProgress();
+        }
+
+        function openPokedex() {
+            playSound('click');
+            document.getElementById('pokedex-subtitle').textContent =
+                `You have caught ${trainerState.caught.length} of 24 Pokémon!`;
+
+            const container = document.getElementById('pokedex-content');
+            container.innerHTML = LEVEL_CONFIG.map(lvl => {
+                const cards = lvl.pokemonIds.map(pid => {
+                    const isCaught = trainerState.caught.includes(pid);
+                    const p = POKEMON_DATA[pid];
+                    return `
+                        <div class="rounded-2xl p-2.5 border-2 flex flex-col items-center text-center transition ${
+                            isCaught
+                                ? 'bg-white border-emerald-300 shadow-sm'
+                                : 'bg-slate-100 border-slate-200 pokedex-silhouette'
+                        }">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16">${getPokemonSVG(pid)}</div>
+                            <span class="font-display font-bold text-xs mt-1 ${isCaught ? 'text-slate-800' : 'text-slate-400'}">
+                                ${isCaught ? p.name : '???'}
+                            </span>
+                            <span class="text-[10px] font-bold ${isCaught ? 'text-emerald-600' : 'text-slate-400'}">
+                                ${isCaught ? p.type : 'Uncaught'}
+                            </span>
+                        </div>
+                    `;
+                }).join('');
+
+                return `
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-display font-bold text-sm sm:text-base text-slate-700">
+                                ${lvl.badgeIcon} Level ${lvl.id}: ${lvl.name}
+                            </h3>
+                            <span class="text-xs font-extrabold text-slate-500">
+                                ${lvl.pokemonIds.filter(id => trainerState.caught.includes(id)).length} / 6
+                            </span>
+                        </div>
+                        <div class="grid grid-cols-3 sm:grid-cols-6 gap-2.5">
+                            ${cards}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            openModal('pokedex-modal');
+        }
+
+        function askResetProgress() {
+            document.getElementById('btn-reset-ask').classList.add('hidden');
+            document.getElementById('reset-confirm-box').classList.remove('hidden');
+        }
+
+        function cancelResetProgress() {
+            document.getElementById('btn-reset-ask').classList.remove('hidden');
+            document.getElementById('reset-confirm-box').classList.add('hidden');
+        }
+
+        function confirmResetProgress() {
+            trainerState = {
+                caught: [],
+                levelStars: { 1: 0, 2: 0, 3: 0, 4: 0 },
+                badges: [],
+                bestStreak: 0
+            };
+            saveState();
+            cancelResetProgress();
+            openPokedex();
+            renderHome();
+        }
+
+        /* =========================================================
+           9. INITIALIZATION ON WINDOW LOAD
+           ========================================================= */
+        window.onload = function () {
+            loadState();
+            renderHome();
+
+            // Enter key submits answer or advances to next Pokémon!
+            document.addEventListener('keydown', function (e) {
+                const gameVisible = !document.getElementById('view-game').classList.contains('hidden');
+                const modalOpen = !document.getElementById('guide-modal').classList.contains('hidden') ||
+                                  !document.getElementById('pokedex-modal').classList.contains('hidden');
+                if (e.key === 'Escape' && modalOpen) {
+                    closeModal('guide-modal');
+                    closeModal('pokedex-modal');
+                    return;
+                }
+                if (!gameVisible || modalOpen) return;
+
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    if (!session.locked) {
+                        submitAnswer();
+                    } else {
+                        nextQuestion();
+                    }
+                }
+            });
+        };
+    </script>
+</body>
+</html>
